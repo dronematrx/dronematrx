@@ -1,0 +1,29 @@
+{
+  "at": "2026-12-12T10:16:23",
+  "firmware": "PX4 v1.15.4 SITL (Gazebo)",
+  "detect_latency_ms": 3.5,
+  "breach_after_zone_s": 0.0,
+  "grace_s": 5.05,
+  "rtl_mode_after_cmd_s": 1.0,
+  "left_zone_after_cmd_s": 12.1,
+  "timeline": [
+    {
+      "t_s": 0.0,
+      "event": "geofence_breach",
+      "status": "grace_period",
+      "mode": "HOLD"
+    },
+    {
+      "t_s": 5.05,
+      "event": "geofence_response",
+      "status": "rth_commanding",
+      "mode": "HOLD"
+    },
+    {
+      "t_s": 5.05,
+      "event": "rtl_sent",
+      "px4_result": 0
+    }
+  ],
+  "scope": "SafetyMonitor.step on PX4-reported state at 1 Hz; RTL sent via simhost, not CommandService"
+}

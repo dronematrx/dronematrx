@@ -181,6 +181,50 @@ cd ../backend && python scripts/generate_sprint6_report.py      # SPRINT_6_TEST_
 Hardware flight controllers and real cameras are not tested (none available):
 see [`documents/sprint6/performance/limitations.md`](documents/sprint6/performance/limitations.md).
 
+## 6. Replay, reports, perception and geofence enforcement (Sprints 7–8)
+
+```bash
+docker compose up -d minio                       # object storage for reports / exports
+cd backend && pip install -r requirements.txt    # reportlab, minio, onnx, onnxruntime, imageio-ffmpeg
+alembic upgrade head                             # f3c7a9d2b501_sprint7_8
+python model_store/fetch_bundled.py              # YOLOv8n ONNX (sha256-pinned, not committed)
+```
+
+- **Replay** — Missions → *Replay & Reports* (`/missions/:id/replay`): map
+  tracks, video kept within 100 ms of the clock, events, detection review.
+- **Reports** — PDF / JSON / CSV generated in the background, stored in MinIO,
+  downloaded through backend-signed links valid 7 days (expired → 403, audited).
+- **Exports** — MP4 clip (optional picture-in-picture) and PNG snapshot jobs
+  with progress and cancel (ffmpeg from `imageio-ffmpeg`).
+- **Models** — Settings → Models: upload ONNX, structural check, validation in
+  simulation, approve, deploy (simulation first), per-model thresholds.
+- **Geofence enforcement** — 1 Hz monitor: breach flagged on the first tick,
+  5 s grace, then RTL; stale telemetry raises an alert and never commands.
+- **Recovery** — Settings → Recovery: safe landing sites, link-loss and
+  low-battery policies, nearest feasible site selection.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `STORAGE_BACKEND` | `minio` | `minio` or `local` (dev/test only) |
+| `MINIO_ENDPOINT` / `MINIO_ACCESS_KEY` / `MINIO_SECRET_KEY` / `MINIO_BUCKET` / `MINIO_SECURE` | `127.0.0.1:9000`, dev keys, `dronematrx`, `false` | object storage; credentials stay server-side |
+| `SIGNED_URL_SECRET` | dev value | HMAC key for download links — **change in production** |
+| `SIGNED_URL_TTL_S` | `604800` | link lifetime (7 days) |
+| `PUBLIC_API_BASE` | `http://127.0.0.1:8000` | base URL the links are built on |
+| `CLIP_MAX_DURATION_S` / `EXPORT_WORK_DIR` / `FFMPEG_PATH` | `600` / system temp / bundled | clip exports |
+| `REPORT_JOB_WORKERS` | `2` | background report workers |
+| `MODEL_STORE_DIR` / `MODEL_MAX_UPLOAD_MB` | `model_store` / `200` | model files (not web-served) |
+| `PERCEPTION_WORKER_ENABLED` / `PERCEPTION_FPS` | `true` / `2.0` | run deployed models on simulated camera feeds |
+| `MEDIAMTX_RTSP_URL` | `rtsp://127.0.0.1:8554` | RTSP read side for backend inference |
+| `GEOFENCE_MONITOR_ENABLED` / `GEOFENCE_CHECK_HZ` / `GEOFENCE_GRACE_S` | `true` / `1.0` / `5.0` | runtime enforcement |
+| `GEOFENCE_TELEMETRY_MAX_AGE_S` | `3.0` | older positions never trigger commands |
+| `GEOFENCE_AUTO_RTH_SIM` / `GEOFENCE_AUTO_RTH_HARDWARE` | `true` / `false` | real aircraft are alert-only unless explicitly enabled |
+| `GEOFENCE_MAX_ALT_M` | `120` | altitude ceiling (AGL) |
+
+Known limitations: Jetson and Raspberry Pi inference are **NOT TESTED** (no
+devices); crop-stress detection is **BLOCKED** (interface only, no dataset);
+geofence auto-RTL on real aircraft is disabled by default and untested. See
+[`documents/sprint7/`](documents/sprint7/) and [`documents/sprint8/`](documents/sprint8/).
+
 ## What's implemented
 
 - **Auth**: JWT access/refresh tokens, role-based access control (ADMIN,

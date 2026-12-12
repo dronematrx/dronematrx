@@ -12,7 +12,8 @@ import { SimulationPage } from './pages/SimulationPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { HardwareSetupPage } from './pages/HardwareSetupPage'
 import { AutoMissionPage } from './pages/AutoMissionPage'
-import { StubPage } from './pages/StubPage'
+import { ReplayPage } from './pages/ReplayPage'
+import { ReportsPage } from './pages/ReportsPage'
 
 export function AppRouter() {
   return (
@@ -85,6 +86,14 @@ export function AppRouter() {
           }
         />
         <Route
+          path="/missions/:id/replay"
+          element={
+            <RequireAuth>
+              <ReplayPage />
+            </RequireAuth>
+          }
+        />
+        <Route
           path="/analytics"
           element={
             <RequireAuth>
@@ -96,7 +105,7 @@ export function AppRouter() {
           path="/reports"
           element={
             <RequireAuth>
-              <StubPage title="Reports" />
+              <ReportsPage />
             </RequireAuth>
           }
         />

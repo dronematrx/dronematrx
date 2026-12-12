@@ -75,6 +75,7 @@ class Settings(BaseSettings):
     MEDIAMTX_WHEP_URL: str = "http://127.0.0.1:8889"
     MEDIAMTX_API_URL: str = "http://127.0.0.1:9997"
     MEDIAMTX_PLAYBACK_URL: str = "http://127.0.0.1:9996"
+    MEDIAMTX_RTSP_URL: str = "rtsp://127.0.0.1:8554"  # read side for backend ONNX inference on simulation feeds
     MEDIAMTX_USER: str = "dmx-backend"
     MEDIAMTX_PASS: str = "dmx-backend-dev"
     # Admin-only deterministic detection fixtures (labelled TEST FIXTURE). Off in production.
@@ -86,6 +87,37 @@ class Settings(BaseSettings):
     HWBRIDGE_TOKEN_FILE: str = ""  # default: <repo>/hwbridge/.bridge_token
     HW_PREARM_MIN_BATTERY_PCT: float = 50.0  # real batteries: stricter than the simulator
     HW_FLIGHT_PERMISSION_MAX_MIN: int = 30  # a human flight permission lasts at most this long
+
+    # Sprint 7: object storage for reports / exports. Credentials stay server-side.
+    STORAGE_BACKEND: str = "minio"  # minio | local
+    MINIO_ENDPOINT: str = "127.0.0.1:9000"
+    MINIO_ACCESS_KEY: str = "dmx-storage"
+    MINIO_SECRET_KEY: str = "dmx-storage-dev-secret"
+    MINIO_BUCKET: str = "dronematrx"
+    MINIO_SECURE: bool = False
+    LOCAL_STORAGE_DIR: str = "storage_local"  # relative to backend/ when STORAGE_BACKEND=local
+    # Backend-signed download links (HMAC-SHA256). Change the secret in production.
+    SIGNED_URL_SECRET: str = "dev-signed-url-secret-change-me"
+    SIGNED_URL_TTL_S: int = 7 * 24 * 3600
+    PUBLIC_API_BASE: str = "http://127.0.0.1:8000"  # base the signed links are built on
+    EXPORT_WORK_DIR: str = ""  # temp dir for ffmpeg work; default: system temp
+    CLIP_MAX_DURATION_S: float = 600.0
+    REPORT_JOB_WORKERS: int = 2
+
+    # Sprint 8: perception models (stored outside any web-served directory).
+    MODEL_STORE_DIR: str = "model_store"  # relative to backend/
+    MODEL_MAX_UPLOAD_MB: int = 200
+    PERCEPTION_WORKER_ENABLED: bool = True  # run deployed ONNX models on simulated drones' camera feeds
+    PERCEPTION_FPS: float = 2.0
+    # Sprint 8: runtime geofence enforcement.
+    GEOFENCE_MONITOR_ENABLED: bool = True
+    GEOFENCE_CHECK_HZ: float = 1.0
+    GEOFENCE_GRACE_S: float = 5.0
+    GEOFENCE_TELEMETRY_MAX_AGE_S: float = 3.0  # older position -> no automated command
+    GEOFENCE_AUTO_RTH_SIM: bool = True
+    # Real aircraft: alert only unless this is explicitly enabled (separately authorised operation).
+    GEOFENCE_AUTO_RTH_HARDWARE: bool = False
+    GEOFENCE_MAX_ALT_M: float = 120.0  # regulatory ceiling applied everywhere (AGL, metres)
 
 
 @lru_cache

@@ -13,6 +13,9 @@ import { DroneControl } from '../components/missioncontrol/DroneControl'
 import { FleetCommandDialog } from '../components/missioncontrol/FleetCommandDialog'
 import { FleetPanel } from '../components/missioncontrol/FleetPanel'
 import { McMapLayers } from '../components/missioncontrol/McMapLayers'
+import { SafetyAlerts } from '../components/missioncontrol/SafetyAlerts'
+import { LandingSiteLayer } from '../components/map/LandingSiteLayer'
+import { listSites, type LandingSite } from '../api/safety'
 import { liveFleet } from '../components/missioncontrol/liveFleet'
 import { VideoWall } from '../components/missioncontrol/VideoWall'
 import { isRealtimeConnected, realtimeEvents } from '../telemetry/realtimeEvents'
@@ -29,6 +32,10 @@ declare global {
 
 /** Sprint 6: three-panel live mission control (fleet | map | video + detections). */
 export function MissionControlPage() {
+  const [landingSites, setLandingSites] = useState<LandingSite[]>([])
+  useEffect(() => {
+    listSites().then(setLandingSites).catch(() => undefined)
+  }, [])
   const role = useAuthStore((s) => s.user?.role)
   const canWrite = role === 'ADMIN' || role === 'OPERATOR'
   const canReview = canWrite || role === 'ANALYST'
@@ -163,10 +170,12 @@ export function MissionControlPage() {
         <div className="dm-mc-map" data-testid="mc-map">
           <MissionMap drones={[]} center={[23.232, 72.643]} zoom={14}>
             {layers.geofences && <GeofenceLayers geofences={geofences} />}
+            {layers.geofences && <LandingSiteLayer sites={landingSites} />}
             <McMapLayers drones={drones} selectedId={selectedDroneId} onSelect={selectDrone} centreOn={centreOn} showTracks={layers.tracks} tracks={tracks}
               accepted={accepted} showDetections={layers.detections} heat={layers.heatmap ? heat?.cells ?? [] : null} heatMax={heat?.max ?? 1}
               goto={{ active: gotoPicking, target: gotoTarget, onPick: (lat, lon) => { setGotoTarget([lat, lon]); setGotoPicking(false) } }} />
           </MissionMap>
+          <SafetyAlerts names={Object.fromEntries(drones.map((d) => [d.id, d.name]))} />
           <div style={{ position: 'absolute', top: 8, right: 8, zIndex: 1000 }}>
             <button type="button" className="dm-btn" onClick={() => setShowLayers(!showLayers)} aria-expanded={showLayers} data-testid="mc-layers-toggle"><Layers size={13} /> Layers</button>
             {showLayers && (
@@ -174,7 +183,7 @@ export function MissionControlPage() {
                 {(['tracks', 'geofences', 'detections', 'heatmap'] as const).map((k) => (
                   <label key={k} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                     <input type="checkbox" checked={layers[k]} onChange={() => store.toggleLayer(k)} data-testid={`mc-layer-${k}`} />
-                    {k === 'tracks' ? 'Actual tracks' : k === 'geofences' ? 'Geofences / NFZ' : k === 'detections' ? 'Accepted detections' : 'Detection heatmap'}
+                    {k === 'tracks' ? 'Actual tracks' : k === 'geofences' ? 'Geofences / NFZ / landing sites' : k === 'detections' ? 'Accepted detections' : 'Detection heatmap'}
                   </label>
                 ))}
               </div>

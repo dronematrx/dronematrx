@@ -62,6 +62,7 @@ services:
       - "127.0.0.1:8889:8889"        # WHEP (backend only)
       - "127.0.0.1:9997:9997"        # control API (backend only)
       - "127.0.0.1:9996:9996"        # DVR playback (backend only)
+      - "127.0.0.1:8554:8554"        # RTSP read: backend ONNX inference on simulation feeds (Sprint 8)
       # WebRTC media on all interfaces: media flows only for sessions the
       # authenticated backend negotiated (ICE credentials per session).
       - "8189:8189/udp"

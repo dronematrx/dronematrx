@@ -1,0 +1,4 @@
+drone_id,name,source,samples,flight_duration_s,distance_m,max_altitude_m,max_speed_ms,battery_start_pct,battery_end_pct,battery_used_pct,telemetry_gaps,status
+9b1385b2-d8d0-461f-bb5a-4546ce3744e9,SIM-01,simulation,216,184.2,1667.4,30.0,,,,,2,simulation: landed
+fa585741-41d2-451e-bbef-06baa7ce139c,SIM-02,simulation,216,187.6,1731.5,30.1,,,,,2,simulation: landed
+1cd27061-81bc-466e-b44f-3d840fca4c88,SIM-03,simulation,45,53.8,207.9,30.0,,,,,2,simulation: failed (PX4 SITL process exited unexpectedly)

@@ -23,7 +23,7 @@ from pathlib import Path
 
 from tests.test_sim_gazebo_integration import CLIENT, WORKSPACE, _REASON, wait
 
-RESULTS = Path(__file__).resolve().parents[2] / "docs" / "sprint6" / "performance" / "sitl_integration.json"
+RESULTS = Path(__file__).resolve().parents[2] / "documents" / "sprint6" / "performance" / "sitl_integration.json"
 
 
 def record(name: str, data: dict) -> None:

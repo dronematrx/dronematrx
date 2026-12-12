@@ -11,6 +11,10 @@ import { GEOFENCE_LABEL, polygonBounds } from '../lib/mapGeometry'
 import { StatusPill } from '../components/ui/StatusPill'
 import { closedRing } from '../lib/format'
 import { useAuthStore } from '../store/useAuthStore'
+import { useSearchParams } from 'react-router-dom'
+import { SettingsTabs } from '../components/settings/SettingsTabs'
+import { ModelManagement } from '../components/settings/ModelManagement'
+import { RecoverySettings } from '../components/settings/RecoverySettings'
 
 const TYPES: GeofenceType[] = ['inclusion', 'exclusion', 'nfz']
 
@@ -24,6 +28,14 @@ function download(filename: string, content: string, mime: string) {
 }
 
 export function SettingsPage() {
+  const [params] = useSearchParams()
+  const tab = params.get('tab') ?? 'geofences'
+  if (tab === 'models') return <ModelManagement />
+  if (tab === 'recovery') return <RecoverySettings />
+  return <GeofenceSettings />
+}
+
+function GeofenceSettings() {
   const role = useAuthStore((s) => s.user?.role)
   const canWrite = role === 'ADMIN' || role === 'OPERATOR'
   const [zones, setZones] = useState<Geofence[]>([])
@@ -96,7 +108,7 @@ export function SettingsPage() {
     }, `Exported ${format.toUpperCase()}`)
 
   return (
-    <AppShell title="Settings" fullBleed>
+    <AppShell title="Settings" fullBleed actions={<SettingsTabs />}>
       <div className="dm-two-col" style={{ display: 'grid', gridTemplateColumns: 'minmax(320px, 440px) 1fr', height: '100%', minHeight: 0 }}>
         <section className="dm-wizard-panel" aria-label="Geofence library">
           <h2 style={{ margin: 0, fontSize: '1.25rem', textTransform: 'uppercase', letterSpacing: '.06em' }}>Geofence Library&hellip;</h2>

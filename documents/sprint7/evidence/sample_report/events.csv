@@ -1,0 +1,52 @@
+t_s,kind,category,severity,drone_id,message,derived
+-47.254,mission_state,mission,info,,Mission draft → planning: Mission planning wizard started,false
+-43.886,sim_session_created,simulation,info,,"session created (3 drones, survey)",false
+-43.517,sim_world_generated,simulation,info,,"world generated (terrarium terrain 129 px, 0.13 s)",false
+-42.533,sim_preflight,simulation,info,,preflight (passed),false
+-42.369,sim_starting,simulation,info,,starting (Launching Gazebo world and PX4 SITL fleet),false
+-42.276,mission_state,mission,info,,Mission planning → validating: Wizard step 6 validation run,false
+-42.198,mission_state,mission,info,,Mission validating → armed: Simulation session e7dee787-b590-4dfb-9b16-ed4401d765ac launching,false
+-0.314,sim_sitl_ready,simulation,info,,sitl ready (3 PX4 SITL instances ready in 41.8 s),false
+-0.078,sim_mission_uploaded,simulation,info,,mission uploaded (Routes uploaded to 3 drones),false
+0.0,mission_state,mission,info,,Mission armed → active: Simulation session e7dee787-b590-4dfb-9b16-ed4401d765ac running,false
+2.994,sim_running,simulation,info,,running → running (Mission started on all assigned drones),false
+7.796,takeoff,flight,info,9b1385b2-d8d0-461f-bb5a-4546ce3744e9,Take-off (altitude above 2 m),true
+7.796,takeoff,flight,info,fa585741-41d2-451e-bbef-06baa7ce139c,Take-off (altitude above 2 m),true
+8.921,takeoff,flight,info,1cd27061-81bc-466e-b44f-3d840fca4c88,Take-off (altitude above 2 m),true
+55.516,telemetry_gap,link,warning,1cd27061-81bc-466e-b44f-3d840fca4c88,No telemetry for 4.9 s,true
+55.516,telemetry_gap,link,warning,9b1385b2-d8d0-461f-bb5a-4546ce3744e9,No telemetry for 4.9 s,true
+55.516,telemetry_gap,link,warning,fa585741-41d2-451e-bbef-06baa7ce139c,No telemetry for 4.9 s,true
+55.84,sim_task_completed,simulation,info,fa585741-41d2-451e-bbef-06baa7ce139c,task completed (T013 completed by SIM-02 (waypoint 3 reached)),false
+60.462,telemetry_gap,link,warning,1cd27061-81bc-466e-b44f-3d840fca4c88,No telemetry for 3.6 s,true
+60.462,telemetry_gap,link,warning,9b1385b2-d8d0-461f-bb5a-4546ce3744e9,No telemetry for 3.6 s,true
+60.462,telemetry_gap,link,warning,fa585741-41d2-451e-bbef-06baa7ce139c,No telemetry for 3.6 s,true
+63.811,sim_paused,simulation,info,,paused → paused (Gazebo world paused at t=92.5 s),false
+67.687,sim_resumed,simulation,info,,resumed → running (Gazebo world resumed at t=92.5 s),false
+70.841,sim_speed_changed,simulation,info,,speed changed → 2x (Gazebo real-time factor updated),false
+71.832,sim_failure_injected,simulation,warning,1cd27061-81bc-466e-b44f-3d840fca4c88,failure injected (kill injected),false
+72.064,sim_process_crashed,simulation,info,1cd27061-81bc-466e-b44f-3d840fca4c88,process crashed → crashed (PX4 SITL process exited (code -9)),false
+72.118,sim_drone_unavailable,simulation,info,1cd27061-81bc-466e-b44f-3d840fca4c88,drone unavailable → unavailable (SIM-03 removed from the mission),false
+72.196,sim_tasks_reallocated,simulation,info,1cd27061-81bc-466e-b44f-3d840fca4c88,"tasks reallocated (CBBA re-allocated SIM-03's 5 unfinished tasks across 2 drones (10 assignments changed, 0 infeasible))",false
+72.621,sim_mission_uploaded,simulation,info,,mission uploaded (Re-planned routes active on 2/2 drones),false
+81.926,sim_task_completed,simulation,info,fa585741-41d2-451e-bbef-06baa7ce139c,task completed (T012 completed by SIM-02 (waypoint 2 reached)),false
+90.178,sim_task_completed,simulation,info,9b1385b2-d8d0-461f-bb5a-4546ce3744e9,task completed (T014 completed by SIM-01 (waypoint 2 reached)),false
+95.379,sim_task_completed,simulation,info,fa585741-41d2-451e-bbef-06baa7ce139c,task completed (T009 completed by SIM-02 (waypoint 4 reached)),false
+103.523,sim_task_completed,simulation,info,9b1385b2-d8d0-461f-bb5a-4546ce3744e9,task completed (T011 completed by SIM-01 (waypoint 4 reached)),false
+105.041,sim_task_completed,simulation,info,fa585741-41d2-451e-bbef-06baa7ce139c,task completed (T010 completed by SIM-02 (waypoint 6 reached)),false
+118.293,sim_task_completed,simulation,info,fa585741-41d2-451e-bbef-06baa7ce139c,task completed (T007 completed by SIM-02 (waypoint 8 reached)),false
+120.811,sim_task_completed,simulation,info,9b1385b2-d8d0-461f-bb5a-4546ce3744e9,task completed (T006 completed by SIM-01 (waypoint 6 reached)),false
+127.955,sim_task_completed,simulation,info,fa585741-41d2-451e-bbef-06baa7ce139c,task completed (T008 completed by SIM-02 (waypoint 10 reached)),false
+130.496,sim_task_completed,simulation,info,9b1385b2-d8d0-461f-bb5a-4546ce3744e9,task completed (T005 completed by SIM-01 (waypoint 8 reached)),false
+144.027,sim_task_completed,simulation,info,9b1385b2-d8d0-461f-bb5a-4546ce3744e9,task completed (T004 completed by SIM-01 (waypoint 10 reached)),false
+145.16,sim_task_completed,simulation,info,fa585741-41d2-451e-bbef-06baa7ce139c,task completed (T001 completed by SIM-02 (waypoint 12 reached)),false
+153.842,sim_task_completed,simulation,info,9b1385b2-d8d0-461f-bb5a-4546ce3744e9,task completed (T003 completed by SIM-01 (waypoint 12 reached)),false
+154.958,sim_task_completed,simulation,info,fa585741-41d2-451e-bbef-06baa7ce139c,task completed (T002 completed by SIM-02 (waypoint 14 reached)),false
+184.942,sim_task_completed,simulation,info,9b1385b2-d8d0-461f-bb5a-4546ce3744e9,task completed (T015 completed by SIM-01 (waypoint 14 reached)),false
+189.351,sim_task_completed,simulation,info,fa585741-41d2-451e-bbef-06baa7ce139c,task completed (T016 completed by SIM-02 (waypoint 16 reached)),false
+201.595,landing,flight,info,9b1385b2-d8d0-461f-bb5a-4546ce3744e9,Landing (altitude below 2 m),true
+204.993,sim_drone_mission_complete,simulation,info,9b1385b2-d8d0-461f-bb5a-4546ce3744e9,drone mission complete → landed (SIM-01 landed; 15 waypoints reached),false
+204.993,landing,flight,info,fa585741-41d2-451e-bbef-06baa7ce139c,Landing (altitude below 2 m),true
+208.999,sim_drone_mission_complete,simulation,info,fa585741-41d2-451e-bbef-06baa7ce139c,drone mission complete → landed (SIM-02 landed; 19 waypoints reached),false
+219.348,mission_state,mission,info,,Mission active → completed: Simulation e7dee787-b590-4dfb-9b16-ed4401d765ac completed,false
+219.422,sim_mission_completed,simulation,info,,mission completed → completed (All drones finished),false
+219.515,sim_report_generated,simulation,info,,report generated (Report generated in 18 ms),false

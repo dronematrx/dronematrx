@@ -43,6 +43,33 @@ services:
       timeout: 3s
       retries: 10
 
+  # Sprint 7: object storage for mission reports, data exports and video clips.
+  # Only the backend talks to it (credentials stay server-side); browsers get
+  # backend-signed, organization-scoped, time-limited download links.
+  # 9000 = S3 API (bound to localhost only), 9001 = admin console.
+  # MinIO no longer publishes community images (Docker Hub / quay / dl.min.io);
+  # this is the archived Bitnami build of MinIO RELEASE.2025-04-22. It gets no
+  # security updates: development/test use only.
+  minio:
+    image: bitnamilegacy/minio:2025.4.22
+    container_name: dronematrx_minio
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-dmx-storage}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-dmx-storage-dev-secret}
+      MINIO_CONSOLE_PORT_NUMBER: "9001"
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - dronematrx_minio_data:/bitnami/minio/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
 volumes:
   dronematrx_db_data:
   dronematrx_nats_data:
+  dronematrx_minio_data:

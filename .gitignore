@@ -48,3 +48,21 @@ hwbridge/.bridge_token
 hwbridge/bridge.log
 hwbridge/bridge.pid
 .dmx-last-ip
+
+# Sprint 7/8 runtime artifacts (generated / downloaded, never committed)
+backend/storage_local/
+backend/model_store/*
+!backend/model_store/README.md
+!backend/model_store/fetch_bundled.py
+documents/sprint7/recordings/
+documents/sprint8/recordings/
+# Videos and archives under documents/ stay local (kept out of GitHub by request)
+documents/**/*.zip
+documents/**/*.mp4
+documents/**/*.webm
+documents/**/*.mov
+documents/**/*.mkv
+
+# Local benchmark temp + showcase video sources (kept local)
+.bench_tmp/
+documents/showcase/

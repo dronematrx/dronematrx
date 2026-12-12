@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import type { Mission } from '../api/types'
 import { AppShell } from '../components/layout/AppShell'
 import { FilterBar, FilterField } from '../components/ui/FilterBar'
 import { StatusPill } from '../components/ui/StatusPill'
 import { SimulationBadge } from '../components/simulation/SimRunPanels'
 import { formatArea } from '../lib/format'
+import { REPLAYABLE } from '../lib/replaySync'
 import { useAuthStore } from '../store/useAuthStore'
 import { useMissionStore } from '../store/useMissionStore'
 
@@ -50,6 +51,11 @@ function MissionCard({ mission, onOpen, canWrite }: { mission: Mission; onOpen: 
       <button type="button" className="dm-btn dm-btn--primary" onClick={onOpen} data-testid="open-mission">
         {mission.execution_mode === 'simulation' ? 'Open Simulation' : resumable && canWrite ? 'Resume Planning' : 'Open Mission'}
       </button>
+      {REPLAYABLE.includes(mission.status) && (
+        <Link to={`/missions/${mission.id}/replay`} className="dm-btn" data-testid="open-replay" style={{ textAlign: 'center' }}>
+          Replay &amp; Reports
+        </Link>
+      )}
     </div>
   )
 }

@@ -14,6 +14,7 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 
+import httpx
 import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import sessionmaker
@@ -882,3 +883,43 @@ def test_websocket_fanout_serializes_and_closes_failed_clients():
     cm, ok, bad = asyncio.run(go())
     assert len(ok.sent) == 20                      # every message, never two sends at once
     assert bad.closed and cm.active_count == 1     # the failed client is closed (it will reconnect), not silently dropped
+
+
+def test_recording_a_live_path_republishes_it_and_unrecorded_list_is_empty(client, db, organization, mc, op, monkeypatch):
+    """MediaMTX keeps a live path on its starting config, so enabling recording must
+    kick the RTSP publisher (it reconnects under the per-path config). Listing a path
+    that never recorded (MediaMTX answers 400 'no such file') is an empty list, not a 500."""
+    m, fake, _ = mc
+    fake.test_sources = [1]
+    client.get("/video/feeds", headers=op)
+    feed = db.execute(select(VideoSource).where(VideoSource.path == "test/01/hi")).scalars().one()
+
+    class Resp:
+        def __init__(self, code, body=None, text=""):
+            self.status_code, self._body, self.text = code, body, text
+
+        def json(self):
+            return self._body
+
+        def raise_for_status(self):
+            if self.status_code >= 400:
+                raise httpx.HTTPStatusError("err", request=httpx.Request("GET", "http://x"), response=httpx.Response(self.status_code))
+
+    sent: list[tuple[str, str]] = []
+    monkeypatch.setattr(videosvc._http, "patch", lambda url, **kw: sent.append(("PATCH", url)) or Resp(404))
+    monkeypatch.setattr(videosvc._http, "post", lambda url, **kw: sent.append(("POST", url)) or Resp(200))
+    live = {"ready": True, "confName": "all_others", "source": {"type": "rtspSession", "id": "sess-1"}}
+    monkeypatch.setattr(videosvc._http, "get", lambda url, **kw: Resp(200, live) if "/v3/paths/get/" in url
+                        else Resp(400, text="lstat /recordings/test/01/hi: no such file or directory"))
+
+    r = client.post(f"/video/feeds/{feed.id}/recordings", headers=op, json={"record": True})
+    assert r.status_code == 200 and r.json()["recording"] is True
+    assert any(u.endswith("/v3/config/paths/add/test/01/hi") for _, u in sent)
+    assert any(u.endswith("/v3/rtspsessions/kick/sess-1") for _, u in sent), "live publisher must be re-published"
+    listing = client.get(f"/video/feeds/{feed.id}/recordings", headers=op)
+    assert listing.status_code == 200 and listing.json()["segments"] == []
+
+    live["confName"] = "test/01/hi"  # already on its own config: no kick
+    sent.clear()
+    client.post(f"/video/feeds/{feed.id}/recordings", headers=op, json={"record": True})
+    assert not any("kick" in u for _, u in sent)

@@ -22,3 +22,9 @@ numpy==2.2.6
 pillow==11.0.0
 pymavlink==2.4.43
 pyserial==3.5
+# Sprint 7-8: reports, object storage, exports, ONNX perception
+reportlab==5.1.0
+minio==7.2.20
+imageio-ffmpeg==0.8.2
+onnx==1.23.2
+onnxruntime==1.23.2

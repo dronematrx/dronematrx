@@ -1,0 +1,44 @@
+{
+ "measured_at": "2026-12-12T05:32:05Z",
+ "host": {
+  "machine": "AMD64",
+  "system": "Windows 10",
+  "processor": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+  "cpu_count": 12,
+  "python": "3.10.11",
+  "onnxruntime": "1.23.2"
+ },
+ "replay_and_report": {
+  "dataset": {
+   "drones": 10,
+   "duration_s": 3600,
+   "telemetry_samples": 35981,
+   "events": 63,
+   "detections": 200,
+   "seed_s": 5.39
+  },
+  "replay_dataset_build_s": 1.105,
+  "replay_interpolation_ms_per_frame_all_drones": 2.9158,
+  "report": {
+   "json_and_schema_s": 0.084,
+   "csv_s": 0.107,
+   "pdf_render_s": 0.404,
+   "total_s": 0.596,
+   "pdf_bytes": 62317,
+   "csv_bytes": 3310201,
+   "target_s": 90,
+   "pass": true
+  }
+ },
+ "clip_export": {
+  "input": "2 × 300 s synthetic 1280x720@30 H.264 (testsrc2 + smptebars)",
+  "synthesis_s": 17.4,
+  "clip_with_pip_s": 26.6,
+  "realtime_factor": 11.3,
+  "output_mb": 97.6,
+  "progress_updates": 52,
+  "snapshot_png_s": 0.11,
+  "cancel_to_exit_ms": 53.6,
+  "note": "DVR fetch time (MediaMTX playback over loopback) not included; measured separately only when the simulation stack is running"
+ }
+}

@@ -29,7 +29,7 @@ pytestmark = pytest.mark.gazebo
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKSPACE = ROOT / "sim_workspace"
-RESULTS = ROOT.parent / "docs" / "sprint5" / "performance" / "gazebo_integration.json"
+RESULTS = ROOT.parent / "documents" / "sprint5" / "performance" / "gazebo_integration.json"
 CLIENT = SimhostClient("http://localhost:8100")
 
 # Deterministic test site: open ground east of Gandhinagar.

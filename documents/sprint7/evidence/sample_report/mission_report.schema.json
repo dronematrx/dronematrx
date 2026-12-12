@@ -1,0 +1,640 @@
+{
+ "$defs": {
+  "BatteryLog": {
+   "additionalProperties": false,
+   "properties": {
+    "drone_id": {
+     "title": "Drone Id",
+     "type": "string"
+    },
+    "points": {
+     "items": {
+      "$ref": "#/$defs/BatteryPoint"
+     },
+     "title": "Points",
+     "type": "array"
+    },
+    "low_battery_events": {
+     "items": {
+      "$ref": "#/$defs/IncidentRow"
+     },
+     "title": "Low Battery Events",
+     "type": "array"
+    },
+    "recovery_events": {
+     "items": {
+      "$ref": "#/$defs/IncidentRow"
+     },
+     "title": "Recovery Events",
+     "type": "array"
+    }
+   },
+   "required": [
+    "drone_id",
+    "points",
+    "low_battery_events",
+    "recovery_events"
+   ],
+   "title": "BatteryLog",
+   "type": "object"
+  },
+  "BatteryPoint": {
+   "additionalProperties": false,
+   "properties": {
+    "t": {
+     "title": "T",
+     "type": "number"
+    },
+    "soc": {
+     "maximum": 100.0,
+     "minimum": 0.0,
+     "title": "Soc",
+     "type": "number"
+    }
+   },
+   "required": [
+    "t",
+    "soc"
+   ],
+   "title": "BatteryPoint",
+   "type": "object"
+  },
+  "Coverage": {
+   "additionalProperties": false,
+   "properties": {
+    "aoi": {
+     "anyOf": [
+      {
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Aoi"
+    },
+    "aoi_area_m2": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Aoi Area M2"
+    },
+    "covered_area_m2": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Covered Area M2"
+    },
+    "coverage_pct": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Coverage Pct"
+    },
+    "swath_m": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Swath M"
+    },
+    "swath_source": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Swath Source"
+    },
+    "geofences": {
+     "items": {
+      "type": "object"
+     },
+     "title": "Geofences",
+     "type": "array"
+    },
+    "trajectories": {
+     "additionalProperties": {
+      "items": {
+       "items": {
+        "type": "number"
+       },
+       "type": "array"
+      },
+      "type": "array"
+     },
+     "title": "Trajectories",
+     "type": "object"
+    }
+   },
+   "required": [
+    "aoi",
+    "aoi_area_m2",
+    "covered_area_m2",
+    "coverage_pct",
+    "swath_m",
+    "swath_source",
+    "geofences",
+    "trajectories"
+   ],
+   "title": "Coverage",
+   "type": "object"
+  },
+  "DetectionRow": {
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "title": "Id",
+     "type": "string"
+    },
+    "at": {
+     "title": "At",
+     "type": "string"
+    },
+    "t": {
+     "title": "T",
+     "type": "number"
+    },
+    "label": {
+     "title": "Label",
+     "type": "string"
+    },
+    "confidence": {
+     "maximum": 1.0,
+     "minimum": 0.0,
+     "title": "Confidence",
+     "type": "number"
+    },
+    "drone_id": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Drone Id"
+    },
+    "latitude": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Latitude"
+    },
+    "longitude": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Longitude"
+    },
+    "location_error": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Location Error"
+    },
+    "provider": {
+     "title": "Provider",
+     "type": "string"
+    },
+    "review_status": {
+     "title": "Review Status",
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "at",
+    "t",
+    "label",
+    "confidence",
+    "drone_id",
+    "latitude",
+    "longitude",
+    "location_error",
+    "provider",
+    "review_status"
+   ],
+   "title": "DetectionRow",
+   "type": "object"
+  },
+  "DroneStats": {
+   "additionalProperties": false,
+   "properties": {
+    "drone_id": {
+     "title": "Drone Id",
+     "type": "string"
+    },
+    "name": {
+     "title": "Name",
+     "type": "string"
+    },
+    "source": {
+     "title": "Source",
+     "type": "string"
+    },
+    "samples": {
+     "minimum": 0,
+     "title": "Samples",
+     "type": "integer"
+    },
+    "first_t": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "First T"
+    },
+    "last_t": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Last T"
+    },
+    "flight_duration_s": {
+     "anyOf": [
+      {
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Flight Duration S"
+    },
+    "distance_m": {
+     "anyOf": [
+      {
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Distance M"
+    },
+    "max_altitude_m": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Max Altitude M"
+    },
+    "max_speed_ms": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Max Speed Ms"
+    },
+    "battery_start_pct": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Battery Start Pct"
+    },
+    "battery_end_pct": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Battery End Pct"
+    },
+    "battery_used_pct": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Battery Used Pct"
+    },
+    "telemetry_gaps": {
+     "minimum": 0,
+     "title": "Telemetry Gaps",
+     "type": "integer"
+    },
+    "status": {
+     "title": "Status",
+     "type": "string"
+    }
+   },
+   "required": [
+    "drone_id",
+    "name",
+    "source",
+    "samples",
+    "first_t",
+    "last_t",
+    "max_altitude_m",
+    "max_speed_ms",
+    "battery_start_pct",
+    "battery_end_pct",
+    "battery_used_pct",
+    "telemetry_gaps",
+    "status"
+   ],
+   "title": "DroneStats",
+   "type": "object"
+  },
+  "IncidentRow": {
+   "additionalProperties": false,
+   "properties": {
+    "t": {
+     "title": "T",
+     "type": "number"
+    },
+    "kind": {
+     "title": "Kind",
+     "type": "string"
+    },
+    "category": {
+     "title": "Category",
+     "type": "string"
+    },
+    "severity": {
+     "enum": [
+      "info",
+      "warning",
+      "critical"
+     ],
+     "title": "Severity",
+     "type": "string"
+    },
+    "drone_id": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Drone Id"
+    },
+    "message": {
+     "title": "Message",
+     "type": "string"
+    },
+    "derived": {
+     "default": false,
+     "title": "Derived",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "t",
+    "kind",
+    "category",
+    "severity",
+    "drone_id",
+    "message"
+   ],
+   "title": "IncidentRow",
+   "type": "object"
+  },
+  "MissionSummary": {
+   "additionalProperties": false,
+   "properties": {
+    "mission_id": {
+     "title": "Mission Id",
+     "type": "string"
+    },
+    "name": {
+     "title": "Name",
+     "type": "string"
+    },
+    "type": {
+     "title": "Type",
+     "type": "string"
+    },
+    "status": {
+     "title": "Status",
+     "type": "string"
+    },
+    "execution_mode": {
+     "title": "Execution Mode",
+     "type": "string"
+    },
+    "data_source": {
+     "enum": [
+      "simulation",
+      "hardware",
+      "demo",
+      "mixed",
+      "none"
+     ],
+     "title": "Data Source",
+     "type": "string"
+    },
+    "start": {
+     "title": "Start",
+     "type": "string"
+    },
+    "end": {
+     "title": "End",
+     "type": "string"
+    },
+    "duration_s": {
+     "minimum": 0.0,
+     "title": "Duration S",
+     "type": "number"
+    },
+    "drone_count": {
+     "minimum": 0,
+     "title": "Drone Count",
+     "type": "integer"
+    },
+    "detection_count": {
+     "minimum": 0,
+     "title": "Detection Count",
+     "type": "integer"
+    },
+    "incident_count": {
+     "minimum": 0,
+     "title": "Incident Count",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "mission_id",
+    "name",
+    "type",
+    "status",
+    "execution_mode",
+    "data_source",
+    "start",
+    "end",
+    "duration_s",
+    "drone_count",
+    "detection_count",
+    "incident_count"
+   ],
+   "title": "MissionSummary",
+   "type": "object"
+  }
+ },
+ "additionalProperties": false,
+ "properties": {
+  "schema_version": {
+   "const": "1.0",
+   "default": "1.0",
+   "title": "Schema Version",
+   "type": "string"
+  },
+  "report_id": {
+   "title": "Report Id",
+   "type": "string"
+  },
+  "generated_at": {
+   "title": "Generated At",
+   "type": "string"
+  },
+  "generator": {
+   "default": "Drone MatrX",
+   "title": "Generator",
+   "type": "string"
+  },
+  "sections": {
+   "items": {
+    "type": "string"
+   },
+   "title": "Sections",
+   "type": "array"
+  },
+  "summary": {
+   "$ref": "#/$defs/MissionSummary"
+  },
+  "coverage": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/Coverage"
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "drones": {
+   "items": {
+    "$ref": "#/$defs/DroneStats"
+   },
+   "title": "Drones",
+   "type": "array"
+  },
+  "detections": {
+   "items": {
+    "$ref": "#/$defs/DetectionRow"
+   },
+   "title": "Detections",
+   "type": "array"
+  },
+  "incidents": {
+   "items": {
+    "$ref": "#/$defs/IncidentRow"
+   },
+   "title": "Incidents",
+   "type": "array"
+  },
+  "battery": {
+   "items": {
+    "$ref": "#/$defs/BatteryLog"
+   },
+   "title": "Battery",
+   "type": "array"
+  },
+  "missing": {
+   "items": {
+    "type": "string"
+   },
+   "title": "Missing",
+   "type": "array"
+  }
+ },
+ "required": [
+  "report_id",
+  "generated_at",
+  "sections",
+  "summary",
+  "coverage",
+  "drones",
+  "detections",
+  "incidents",
+  "battery",
+  "missing"
+ ],
+ "title": "MissionReportData",
+ "type": "object",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://dronematrx.local/schemas/mission-report-1.0.json"
+}

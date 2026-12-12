@@ -1,0 +1,313 @@
+{
+  "at": "2026-12-12T10:33:25",
+  "setup": "PX4 v1.15.4 SITL bench via API; real SafetyService + CommandService",
+  "zone_created_epoch": 1797051744.8778417,
+  "rtl_seen_epoch": 1797051751.7175336,
+  "zone_to_rtl_s": 6.84,
+  "zone": {
+    "name": "Restricted area (live demo)",
+    "type": "exclusion",
+    "altitude_min": 0.0,
+    "altitude_max": 120.0,
+    "id": "47f8208d-fe1b-4891-8d8e-bde6e0d7cb18",
+    "organization_id": "32e36882-bc63-4646-ab83-24a601cc3880",
+    "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            72.64947020826153,
+            23.240087606647503
+          ],
+          [
+            72.65005679173848,
+            23.240087606647503
+          ],
+          [
+            72.65005679173848,
+            23.2406265933525
+          ],
+          [
+            72.64947020826153,
+            23.2406265933525
+          ],
+          [
+            72.64947020826153,
+            23.240087606647503
+          ]
+        ]
+      ]
+    },
+    "active": true,
+    "created_at": "2026-12-12T05:02:24.881836"
+  },
+  "events": [
+    {
+      "id": "c192982c-2a4f-423d-8c7b-29bb0ff05c78",
+      "kind": "geofence_breach_cleared",
+      "severity": "info",
+      "source": "simulation",
+      "message": "SIM-01: back inside the geofence",
+      "occurred_at": "2026-12-12T05:02:42.573093+00:00",
+      "mission_id": "c58dfe59-b221-46ae-9343-c7b9781a6386",
+      "drone_id": "9b1385b2-d8d0-461f-bb5a-4546ce3744e9",
+      "geofence_id": null,
+      "latitude": 23.2400854,
+      "longitude": 72.6497636,
+      "altitude": 29.65,
+      "response_status": "resolved",
+      "details": {}
+    },
+    {
+      "id": "b4b0df5e-ce97-4985-ae50-75b1808ebfcb",
+      "kind": "safety_command",
+      "severity": "warning",
+      "source": "simulation",
+      "message": "SIM-01: RTL accepted",
+      "occurred_at": "2026-12-12T05:02:31.693159+00:00",
+      "mission_id": "c58dfe59-b221-46ae-9343-c7b9781a6386",
+      "drone_id": "9b1385b2-d8d0-461f-bb5a-4546ce3744e9",
+      "geofence_id": null,
+      "latitude": 23.2403572,
+      "longitude": 72.6497638,
+      "altitude": 24.91,
+      "response_status": "rtl_accepted",
+      "details": {
+        "params": {},
+        "reason": "geofence",
+        "command": "RTL"
+      }
+    },
+    {
+      "id": "66c0eed3-10a6-4fa4-8d12-62d183e5d7da",
+      "kind": "geofence_response",
+      "severity": "critical",
+      "source": "simulation",
+      "message": "SIM-01: grace expired \u2014 commanding RTH",
+      "occurred_at": "2026-12-12T05:02:31.562675+00:00",
+      "mission_id": "c58dfe59-b221-46ae-9343-c7b9781a6386",
+      "drone_id": "9b1385b2-d8d0-461f-bb5a-4546ce3744e9",
+      "geofence_id": "47f8208d-fe1b-4891-8d8e-bde6e0d7cb18",
+      "latitude": 23.2403572,
+      "longitude": 72.6497638,
+      "altitude": 24.91,
+      "response_status": "rth_commanding",
+      "details": {
+        "violations": [
+          {
+            "kind": "exclusion",
+            "detail": "inside exclusion zone Restricted area (live demo) at 25 m",
+            "zone_id": "47f8208d-fe1b-4891-8d8e-bde6e0d7cb18",
+            "zone_name": "Restricted area (live demo)"
+          }
+        ],
+        "detection_latency_s": 0.381
+      }
+    },
+    {
+      "id": "c7177de9-3ac0-477f-87db-a21f7064f1d0",
+      "kind": "geofence_breach",
+      "severity": "critical",
+      "source": "simulation",
+      "message": "SIM-01: inside exclusion zone Restricted area (live demo) at 25 m \u2014 5 s to return before RTH",
+      "occurred_at": "2026-12-12T05:02:25.572057+00:00",
+      "mission_id": "c58dfe59-b221-46ae-9343-c7b9781a6386",
+      "drone_id": "9b1385b2-d8d0-461f-bb5a-4546ce3744e9",
+      "geofence_id": "47f8208d-fe1b-4891-8d8e-bde6e0d7cb18",
+      "latitude": 23.2403568,
+      "longitude": 72.6497637,
+      "altitude": 24.93,
+      "response_status": "grace_period",
+      "details": {
+        "grace_s": 5.0,
+        "violations": [
+          {
+            "kind": "exclusion",
+            "detail": "inside exclusion zone Restricted area (live demo) at 25 m",
+            "zone_id": "47f8208d-fe1b-4891-8d8e-bde6e0d7cb18",
+            "zone_name": "Restricted area (live demo)"
+          }
+        ],
+        "detection_latency_s": 0.415
+      }
+    },
+    {
+      "id": "d1f2fd39-7005-4a43-8e2c-170d1df0d1f4",
+      "kind": "geofence_breach_cleared",
+      "severity": "info",
+      "source": "simulation",
+      "message": "SIM-01: back inside the geofence",
+      "occurred_at": "2026-12-12T04:55:39.994830+00:00",
+      "mission_id": "c58dfe59-b221-46ae-9343-c7b9781a6386",
+      "drone_id": "9b1385b2-d8d0-461f-bb5a-4546ce3744e9",
+      "geofence_id": null,
+      "latitude": 23.240073,
+      "longitude": 72.6497644,
+      "altitude": 29.63,
+      "response_status": "resolved",
+      "details": {}
+    },
+    {
+      "id": "d3c11a22-7826-44d5-ae0c-27f88f0f2082",
+      "kind": "safety_command",
+      "severity": "warning",
+      "source": "simulation",
+      "message": "SIM-01: RTL accepted",
+      "occurred_at": "2026-12-12T04:55:29.109047+00:00",
+      "mission_id": "c58dfe59-b221-46ae-9343-c7b9781a6386",
+      "drone_id": "9b1385b2-d8d0-461f-bb5a-4546ce3744e9",
+      "geofence_id": null,
+      "latitude": 23.2403557,
+      "longitude": 72.6497645,
+      "altitude": 24.98,
+      "response_status": "rtl_accepted",
+      "details": {
+        "params": {},
+        "reason": "geofence",
+        "command": "RTL"
+      }
+    },
+    {
+      "id": "d26297cd-0a7d-44c7-9168-496e11aae2ec",
+      "kind": "geofence_response",
+      "severity": "critical",
+      "source": "simulation",
+      "message": "SIM-01: grace expired \u2014 commanding RTH",
+      "occurred_at": "2026-12-12T04:55:28.978051+00:00",
+      "mission_id": "c58dfe59-b221-46ae-9343-c7b9781a6386",
+      "drone_id": "9b1385b2-d8d0-461f-bb5a-4546ce3744e9",
+      "geofence_id": null,
+      "latitude": 23.2403557,
+      "longitude": 72.6497645,
+      "altitude": 24.98,
+      "response_status": "rth_commanding",
+      "details": {
+        "violations": [
+          {
+            "kind": "exclusion",
+            "detail": "inside exclusion zone Restricted area (live demo) at 25 m",
+            "zone_id": "05965e3e-2826-4983-b4c3-15bfc3955fab",
+            "zone_name": "Restricted area (live demo)"
+          }
+        ],
+        "detection_latency_s": 0.297
+      }
+    },
+    {
+      "id": "050c13e2-c5ee-47d3-a842-31615ac3268c",
+      "kind": "geofence_breach",
+      "severity": "critical",
+      "source": "simulation",
+      "message": "SIM-01: inside exclusion zone Restricted area (live demo) at 25 m \u2014 5 s to return before RTH",
+      "occurred_at": "2026-12-12T04:55:22.984100+00:00",
+      "mission_id": "c58dfe59-b221-46ae-9343-c7b9781a6386",
+      "drone_id": "9b1385b2-d8d0-461f-bb5a-4546ce3744e9",
+      "geofence_id": null,
+      "latitude": 23.2403565,
+      "longitude": 72.6497649,
+      "altitude": 25.03,
+      "response_status": "grace_period",
+      "details": {
+        "grace_s": 5.0,
+        "violations": [
+          {
+            "kind": "exclusion",
+            "detail": "inside exclusion zone Restricted area (live demo) at 25 m",
+            "zone_id": "05965e3e-2826-4983-b4c3-15bfc3955fab",
+            "zone_name": "Restricted area (live demo)"
+          }
+        ],
+        "detection_latency_s": 0.298
+      }
+    },
+    {
+      "id": "40272e3d-29d0-42de-9c89-30df36c2aeac",
+      "kind": "geofence_breach_cleared",
+      "severity": "info",
+      "source": "simulation",
+      "message": "SIM-01: back inside the geofence",
+      "occurred_at": "2026-12-12T04:52:13.421282+00:00",
+      "mission_id": "c58dfe59-b221-46ae-9343-c7b9781a6386",
+      "drone_id": "9b1385b2-d8d0-461f-bb5a-4546ce3744e9",
+      "geofence_id": null,
+      "latitude": 23.2400593,
+      "longitude": 72.6497635,
+      "altitude": 30.04,
+      "response_status": "resolved",
+      "details": {}
+    },
+    {
+      "id": "81ff12cb-d903-4c5a-ba7e-e001560d817a",
+      "kind": "safety_command",
+      "severity": "warning",
+      "source": "simulation",
+      "message": "SIM-01: RTL accepted",
+      "occurred_at": "2026-12-12T04:52:02.855931+00:00",
+      "mission_id": "c58dfe59-b221-46ae-9343-c7b9781a6386",
+      "drone_id": "9b1385b2-d8d0-461f-bb5a-4546ce3744e9",
+      "geofence_id": null,
+      "latitude": 23.2403568,
+      "longitude": 72.6497651,
+      "altitude": 25.16,
+      "response_status": "rtl_accepted",
+      "details": {
+        "params": {},
+        "reason": "geofence",
+        "command": "RTL"
+      }
+    },
+    {
+      "id": "03eef4ff-4f56-4457-99e5-1b278303ae6a",
+      "kind": "geofence_response",
+      "severity": "critical",
+      "source": "simulation",
+      "message": "SIM-01: grace expired \u2014 commanding RTH",
+      "occurred_at": "2026-12-12T04:52:02.446520+00:00",
+      "mission_id": "c58dfe59-b221-46ae-9343-c7b9781a6386",
+      "drone_id": "9b1385b2-d8d0-461f-bb5a-4546ce3744e9",
+      "geofence_id": null,
+      "latitude": 23.2403568,
+      "longitude": 72.6497651,
+      "altitude": 25.16,
+      "response_status": "rth_commanding",
+      "details": {
+        "violations": [
+          {
+            "kind": "exclusion",
+            "detail": "inside exclusion zone Restricted area (live demo) at 25 m",
+            "zone_id": "08c4cc1a-054d-49fb-b2f8-02b9baf52026",
+            "zone_name": "Restricted area (live demo)"
+          }
+        ],
+        "detection_latency_s": 0.504
+      }
+    },
+    {
+      "id": "dc46c61a-d850-4cc4-bfe5-d449bf7324b0",
+      "kind": "geofence_breach",
+      "severity": "critical",
+      "source": "simulation",
+      "message": "SIM-01: inside exclusion zone Restricted area (live demo) at 25 m \u2014 5 s to return before RTH",
+      "occurred_at": "2026-12-12T04:51:57.424339+00:00",
+      "mission_id": "c58dfe59-b221-46ae-9343-c7b9781a6386",
+      "drone_id": "9b1385b2-d8d0-461f-bb5a-4546ce3744e9",
+      "geofence_id": null,
+      "latitude": 23.2403566,
+      "longitude": 72.6497659,
+      "altitude": 25.03,
+      "response_status": "grace_period",
+      "details": {
+        "grace_s": 5.0,
+        "violations": [
+          {
+            "kind": "exclusion",
+            "detail": "inside exclusion zone Restricted area (live demo) at 25 m",
+            "zone_id": "08c4cc1a-054d-49fb-b2f8-02b9baf52026",
+            "zone_name": "Restricted area (live demo)"
+          }
+        ],
+        "detection_latency_s": 0.486
+      }
+    }
+  ]
+}

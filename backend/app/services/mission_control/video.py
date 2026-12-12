@@ -14,6 +14,7 @@ Feed status separates three failures the UI must not confuse:
 """
 from __future__ import annotations
 
+import logging
 import secrets
 import time
 import uuid
@@ -29,6 +30,8 @@ from app.models.drone import Drone
 from app.models.mission_control import FlightControllerBinding, VideoSource
 from app.models.user import User
 from app.services.simulation.simhost import SimhostClient, SimhostError
+
+log = logging.getLogger("dronematrx.video")
 
 
 class VideoError(Exception):
@@ -205,6 +208,8 @@ def set_recording(db: Session, user: User, feed_id: uuid.UUID, record: bool) -> 
         if r.status_code == 404:
             r = _http.post(f"{api}/v3/config/paths/add/{v.path}", json={"record": record}, auth=_auth(), timeout=5)
         r.raise_for_status()
+        if record:
+            _republish_under_own_config(api, v.path)
     except httpx.HTTPError as exc:
         raise VideoError("RELAY_UNAVAILABLE", f"Could not change recording on the media relay: {exc}", 502) from exc
     v.record = record
@@ -214,16 +219,60 @@ def set_recording(db: Session, user: User, feed_id: uuid.UUID, record: bool) -> 
     return {"feed_id": str(v.id), "recording": v.record}
 
 
+def _republish_under_own_config(api: str, path: str) -> None:
+    """MediaMTX keeps a path that is already being published on the config it
+    started with (typically `all_others`, record: no), so a per-path config
+    added while the stream is live never takes effect. Kick the RTSP publisher:
+    it reconnects (simhost/companion publishers retry) and the path then runs
+    under its own config, so recording actually starts. Best effort."""
+    try:
+        cur = _http.get(f"{api}/v3/paths/get/{path}", auth=_auth(), timeout=5)
+        if cur.status_code != 200:
+            return  # not published right now: the config applies when it is
+        info = cur.json()
+        src = info.get("source") or {}
+        if info.get("confName") != path and src.get("type") == "rtspSession" and src.get("id"):
+            _http.post(f"{api}/v3/rtspsessions/kick/{src['id']}", auth=_auth(), timeout=5)
+            log.info("video: re-publishing %s so its recording config applies", path)
+    except httpx.HTTPError as exc:
+        log.warning("video: could not re-publish %s (%s); recording starts when the source reconnects", path, type(exc).__name__)
+
+
 def recordings(db: Session, org_id: uuid.UUID, feed_id: uuid.UUID) -> dict:
     v = _feed(db, org_id, feed_id)
     try:
-        r = _http.get(f"{get_settings().MEDIAMTX_PLAYBACK_URL}/list", params={"path": v.path}, auth=_auth(), timeout=5)
+        segments = recordings_for_path(v.path)
     except httpx.HTTPError as exc:
         raise VideoError("RELAY_UNAVAILABLE", f"DVR playback service unreachable: {type(exc).__name__}", 502) from exc
-    if r.status_code == 404:
-        return {"feed_id": str(v.id), "path": v.path, "recording": v.record, "segments": []}
+    return {"feed_id": str(v.id), "path": v.path, "recording": v.record, "segments": segments}
+
+
+def recordings_for_path(path: str) -> list[dict]:
+    """Raw DVR segment list ([{start, duration}]) for one relay path; [] when nothing is recorded."""
+    r = _http.get(f"{get_settings().MEDIAMTX_PLAYBACK_URL}/list", params={"path": path}, auth=_auth(), timeout=5)
+    if r.status_code == 404 or (r.status_code == 400 and ("no such file" in r.text or "no recording" in r.text.lower())):
+        return []  # MediaMTX answers 400 "lstat …: no such file or directory" for paths that never recorded
     r.raise_for_status()
-    return {"feed_id": str(v.id), "path": v.path, "recording": v.record, "segments": r.json()}
+    return r.json()
+
+
+def playback_to_file(path: str, start: str, duration_s: float, dest, chunk: int = 1 << 16) -> int:
+    """Stream a DVR range to a file (never held in memory). Returns bytes written; raises VideoError."""
+    try:
+        with _http.stream("GET", f"{get_settings().MEDIAMTX_PLAYBACK_URL}/get", auth=_auth(), timeout=120,
+                          params={"path": path, "start": start, "duration": f"{duration_s}s", "format": "mp4"}) as r:
+            if r.status_code == 404:
+                raise VideoError("NO_RECORDING", "No recording covers that time range for this feed", 404)
+            if r.status_code >= 400:
+                raise VideoError("DVR_ERROR", f"DVR error {r.status_code}", 502)
+            n = 0
+            with open(dest, "wb") as f:
+                for b in r.iter_bytes(chunk):
+                    f.write(b)
+                    n += len(b)
+            return n
+    except httpx.HTTPError as exc:
+        raise VideoError("RELAY_UNAVAILABLE", f"DVR playback service unreachable: {type(exc).__name__}", 502) from exc
 
 
 def playback(db: Session, org_id: uuid.UUID, feed_id: uuid.UUID, start: str, duration_s: float) -> bytes:

@@ -19,6 +19,8 @@ from app.models.simulation import (  # noqa: F401
 )
 from app.models.mission_control import Detection, DroneCommand, FlightControllerBinding, FlightPermission, VideoSource  # noqa: F401
 
+from app.models.sprint7_8 import FlightEvent, MediaExport, MissionReport, MlModel, RecoveryPolicy, SafeLandingSite  # noqa: E402
+
 __all__ = [
     "Organization",
     "User",
@@ -43,4 +45,10 @@ __all__ = [
     "DroneCommand",
     "VideoSource",
     "Detection",
+    "FlightEvent",
+    "MissionReport",
+    "MediaExport",
+    "MlModel",
+    "SafeLandingSite",
+    "RecoveryPolicy",
 ]

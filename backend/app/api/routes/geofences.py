@@ -57,6 +57,13 @@ def export_geofences(
     )
 
 
+def _refresh_safety(request: Request) -> None:
+    """Zones changed: the 1 Hz geofence monitor must enforce them on its next tick, not after its cache expires."""
+    svc = getattr(request.app.state, "safety", None)
+    if svc is not None:
+        svc.invalidate()
+
+
 @router.post("/import", response_model=GeofenceImportResult, status_code=status.HTTP_201_CREATED)
 def import_geofences(
     payload: GeofenceImportRequest,
@@ -88,6 +95,7 @@ def import_geofences(
         ip_address=request.client.host if request.client else None,
         metadata={"format": payload.format, "created": len(created), "skipped": len(skipped)},
     )
+    _refresh_safety(request)
     return GeofenceImportResult(
         created=[GeofenceOut.from_model(g) for g in created],
         skipped=[GeofenceImportSkipped(index=i, name=n, reason=r) for i, n, r in skipped],
@@ -126,6 +134,7 @@ def create_geofence(
         ip_address=request.client.host if request.client else None,
         metadata={"name": geofence.name, "type": geofence.type},
     )
+    _refresh_safety(request)
     return GeofenceOut.from_model(geofence)
 
 
@@ -152,6 +161,7 @@ def update_geofence(
         ip_address=request.client.host if request.client else None,
         metadata=payload.model_dump(exclude_unset=True, exclude={"geometry"}),
     )
+    _refresh_safety(request)
     return GeofenceOut.from_model(geofence)
 
 
@@ -174,6 +184,7 @@ def delete_geofence(
         resource_id=str(geofence_id),
         ip_address=request.client.host if request.client else None,
     )
+    _refresh_safety(request)
 
 
 def _type_param(value: str | None) -> str | None:

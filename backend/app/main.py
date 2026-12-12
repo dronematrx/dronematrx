@@ -15,6 +15,8 @@ from app.db.session import SessionLocal
 from app.services.mission_planning_service import MissionLockedError, PlanningError
 from app.services.mission_state_service import InvalidTransitionError, TransitionBlockedError
 from app.services.runtime import FleetRuntime
+from app.services.perception_worker import PerceptionWorker
+from app.services.safety.monitor import SafetyService, command_executor
 from app.services.simulation.orchestrator import SimulationError, SimulationOrchestrator
 from app.services.mission_control import MissionControl
 from app.services.mission_control.commands import CommandError
@@ -64,9 +66,26 @@ async def lifespan(app: FastAPI):
     mission_control = MissionControl(SessionLocal, connection_manager, fleet_runtime)
     await mission_control.start()
     app.state.mc = mission_control
+    # Sprint 8: runtime geofence enforcement + link-loss / low-battery recovery (1 Hz).
+    safety = None
+    if settings.GEOFENCE_MONITOR_ENABLED:
+        safety = SafetyService(SessionLocal, connection_manager, lambda: fleet_runtime,
+                               command_executor(SessionLocal, lambda: mission_control.commands))
+        await safety.start()
+    app.state.safety = safety
+    # Sprint 8: deployed ONNX models run on simulated drones' camera feeds.
+    perception = None
+    if settings.PERCEPTION_WORKER_ENABLED:
+        perception = PerceptionWorker(SessionLocal, mission_control.detections.handle)
+        await perception.start()
+    app.state.perception = perception
 
     yield
 
+    if perception is not None:
+        await perception.stop()
+    if safety is not None:
+        await safety.stop()
     await mission_control.stop()
     await sim_orchestrator.stop()
     if fleet_runtime is not None:
