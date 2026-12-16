@@ -30,7 +30,7 @@ and links them together. Sprint 9 is covered by `documents/sprint9/SPRINT_9_REPO
 
 | Item | Status | Result | Detailed report |
 |---|---|---|---|
-| 10.1 E2E suite + CI | **TESTED** locally; CI job **IMPLEMENTED** | 8 Playwright tests over the Sprint 9/10 features, 8/8 passed in 45.5 s; job `e2e` runs on every push and PR | `E2E_REPORT.md` |
+| 10.1 E2E suite + CI | **TESTED** | 8 Playwright tests over the Sprint 9/10 features: 8/8 locally in 45.5 s; CI job `e2e` passed in 3 min 8 s | `E2E_REPORT.md` |
 | 10.2 16-drone stress | **TESTED** | 10 consecutive runs 10/10, 480/480 tasks; 60-minute soak 7/7 runs, backend memory flat; kill → CBBA re-allocation 2.15–3.09 s | `SIMULATION_STRESS_REPORT.md` |
 | 10.2 ORCA | **TESTED** in the ORCA harness (0 collisions, 50 runs × 16 agents); **not active** on the PX4 SIH flight path | closest pass between PX4 drones 0.54 m: **limitation** | `SIMULATION_STRESS_REPORT.md` §5 |
 | 10.3 Performance | **TESTED** | Lighthouse ≥ 91 in every category on 10 pages; initial JS 80.7 KB gzip (was 283 KB); live map 60 fps with 16 drones; telemetry batched every 100 ms | `PERFORMANCE_REPORT.md` |
@@ -165,6 +165,7 @@ Full numbers are in `TEST_REPORT.md`.
 - **E2E:** Chromium only. The service worker is tested by the lifecycle script, not in CI. PX4/Gazebo are not on CI runners.
 - **Offline:** only field notes and renames work offline; unsent operations are discarded on logout; only viewed tiles are cached.
 - **No external penetration test or dependency audit** was run.
+- **CI `backend` job** fails in GitHub Actions, as it has on every push since Sprint 6, although the suite passes locally. Its log was not readable without a signed-in account; it is an open item.
 
 ## 10. Evidence
 

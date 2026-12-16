@@ -7,8 +7,8 @@ Date: 2026-12-16 · Branch `sprint-9-10`
 | Requirement | Status | Evidence |
 |---|---|---|
 | Playwright E2E suite for the Sprint 9/10 features | **TESTED**: 8 tests, 8 passed locally in 45.5 s | `e2e/e2e_results.json` |
-| Runs in CI on every pull request (and push) | **IMPLEMENTED**: job `e2e` in `.github/workflows/ci.yml` | §4 |
-| CI run under 10 minutes | see §4 | GitHub Actions run of this branch |
+| Runs in CI on every pull request (and push) | **TESTED**: job `e2e` in `.github/workflows/ci.yml` passed on the push of this branch | §4 |
+| CI run under 10 minutes | **TESTED**: e2e job 3 min 8 s in GitHub Actions (Playwright step 39 s) | §4 |
 
 ## 2. The suite
 
@@ -65,7 +65,24 @@ existing `backend`, `hwbridge` and `frontend` jobs:
 
 The job has a 20-minute hard limit; the Playwright global timeout is 9 minutes.
 
-**CI result:** _filled in after the push of this branch (see `SPRINT_9_10_PROGRESS.md`)._
+**CI result** (GitHub Actions run 49822221234, push of `c8ab197`, 2026-12-16):
+
+| Job | Result | Time |
+|---|---|---|
+| `e2e` | **success** | **3 min 8 s** total (14:39:04 → 14:42:12); the Playwright step took 39 s |
+| `frontend` (lint, typecheck, unit) | success | 1 min 34 s |
+| `hwbridge` | success | 5 min 18 s |
+| `backend` | **failure** (step *Tests*) | 7 min 41 s |
+
+e2e job steps: database image build and NATS 41 s, Python setup and pip install 42 s,
+Node setup, `npm ci` and Chromium 46 s, migrate and seed 4 s, **Playwright 39 s**,
+artifact upload 1 s. The E2E job is well under the 10-minute target.
+
+The `backend` job failure is **not new on this branch**: the same job has failed on every
+recorded push since the Sprint 6 branch (`sprint-6`, `main` at `6bb8537`, `sprint-7-8` at
+`2247d21`), while the full suite passes locally (560 passed). The job logs need a signed-in
+GitHub account, so the failing tests were not identified in this sprint. This is an open
+item (see `SPRINT_9_10_PROGRESS.md`).
 
 ## 5. Not covered
 

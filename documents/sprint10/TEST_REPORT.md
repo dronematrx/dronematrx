@@ -49,6 +49,15 @@ holding up the application shutdown; it was not investigated further.
 
 **Hardware bridge:** 33 passed and 9 skipped (the skips need an ArduPilot SITL, which was not running). The run took 56 min 26 s locally; why it is that slow was not investigated. CI runs the same suite in its `hwbridge` job.
 
+## 2a. Continuous integration (GitHub Actions, push of `c8ab197`)
+
+| Job | Result |
+|---|---|
+| `e2e` | success, 3 min 8 s |
+| `frontend` | success |
+| `hwbridge` | success |
+| `backend` | **failure**: the step *Tests* fails in CI as it has on every push since the Sprint 6 branch; it passes locally. The log needs a signed-in GitHub account and was not read, so this stays an open item. |
+
 ## 3. Simulation
 
 - **simhost:** 35 passed in the container. This includes `test_stop_during_startup.py`: a stop during start-up is not retried and leaves nothing running, while a genuine start-up hang is still retried once.

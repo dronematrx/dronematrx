@@ -11,7 +11,7 @@ Status labels: NOT STARTED / IN PROGRESS / IMPLEMENTED / TESTED / BLOCKED
 | 9.2 Settings | TESTED | organization, users & roles, geofence library, plugins, system health, audit log |
 | 9.3 RBAC | TESTED | one permission matrix, route-inventory test, UI guards, denied attempts audited, token revocation |
 | 9.4 Notifications | TESTED | 7–11 ms commit → toast (idle), 15–70 ms under load |
-| 10.1 E2E + CI | TESTED locally (8/8, 45.5 s); CI job IMPLEMENTED | CI result: see the timeline below |
+| 10.1 E2E + CI | TESTED (local 8/8 in 45.5 s; CI e2e job passed in 3 min 8 s) | the CI `backend` job fails, as it has since Sprint 6: open item |
 | 10.2 16-drone stress | TESTED (simulation) | 10/10 consecutive runs, 7/7 soak runs, memory flat |
 | 10.2 ORCA | TESTED in harness; **limitation** on the PX4 SIH path | closest simulated pass 0.54 m |
 | 10.3 Performance | TESTED | Lighthouse ≥ 91 on all 10 pages, initial JS 80.7 KB gzip, map 60 fps |
@@ -34,10 +34,12 @@ Status labels: NOT STARTED / IN PROGRESS / IMPLEMENTED / TESTED / BLOCKED
 | 2026-12-16 11:54–13:01 | **60-minute soak: 7/7 runs, backend memory flat** |
 | 2026-12-16 13:15 | Lighthouse: accessibility fixes, then every category ≥ 91 |
 | 2026-12-16 13:20 | E2E found a write-after-logout leak → fixed; suite 8/8 in 45.5 s; offline lifecycle 14/14 |
-| 2026-12-16 | Full backend suite re-run (`TEST_REPORT.md`); commit and push of `sprint-9-10`; CI run |
+| 2026-12-16 | Full backend suite 560 passed; hwbridge 33 passed / 9 skipped (`TEST_REPORT.md`) |
+| 2026-12-16 14:39 | Commit `c8ab197` pushed; CI: e2e ✓ (3 min 8 s), frontend ✓, hwbridge ✓, backend ✗ (failing on every push since Sprint 6) |
 
 ## Open items carried forward
 
+- **CI `backend` job fails** (step *Tests*), as on every push since the Sprint 6 branch, although the suite passes locally (560 passed). Read the job log in GitHub Actions (it needs a signed-in account) and fix the environment-specific tests.
 - ORCA in the loop for SITL drones, or crossing-aware altitude layers (stress report §5).
 - Cap the NATS `DRONES` stream size for long unattended operation.
 - Apply organization preferences and operational defaults in the UI.

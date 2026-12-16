@@ -105,7 +105,7 @@ Phase 1 Analytics → 2 Settings → 3 RBAC → 4 Notifications → 5 E2E + CI �
 | 9.2 Settings (organization, users & roles, geofences, plugins, system health, audit log) | TESTED | `SPRINT_9_REPORT.md` §3 |
 | 9.3 Complete RBAC | TESTED | `SPRINT_9_REPORT.md` §4, `sprint10/SECURITY_REPORT.md` |
 | 9.4 Notifications | TESTED | `SPRINT_9_REPORT.md` §5 |
-| 10.1 Playwright E2E + CI | TESTED locally; CI job IMPLEMENTED (CI result in `SPRINT_9_10_PROGRESS.md`) | `sprint10/E2E_REPORT.md` |
+| 10.1 Playwright E2E + CI | TESTED (CI e2e job 3 min 8 s; the CI backend job fails as since Sprint 6, open item) | `sprint10/E2E_REPORT.md` |
 | 10.2 16-drone stress (CBBA, failure injection, 10 runs, 60 min) | TESTED (PX4 SIH, simulation only) | `sprint10/SIMULATION_STRESS_REPORT.md` |
 | 10.2 ORCA at 16 drones | TESTED in the ORCA harness; not active on the PX4 SIH path (limitation) | `SIMULATION_STRESS_REPORT.md` §5 |
 | 10.3 Performance | TESTED | `sprint10/PERFORMANCE_REPORT.md` |
