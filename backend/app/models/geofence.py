@@ -29,6 +29,8 @@ class Geofence(Base):
     altitude_min: Mapped[float] = mapped_column(Float, default=0)
     altitude_max: Mapped[float] = mapped_column(Float, default=120)
     active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    description: Mapped[str | None] = mapped_column(String(500), nullable=True)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    updated_at: Mapped[datetime | None] = mapped_column(server_default=func.now(), onupdate=func.now(), nullable=True)
 
     organization: Mapped["Organization"] = relationship(back_populates="geofences")  # noqa: F821

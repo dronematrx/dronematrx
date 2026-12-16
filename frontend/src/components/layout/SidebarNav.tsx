@@ -1,16 +1,20 @@
 import { ChevronRight, X } from 'lucide-react'
 import { useNavigate, useLocation } from 'react-router-dom'
 
-const NAV_ITEMS: { label: string; path: string }[] = [
-  { label: 'Auto Mission', path: '/auto-mission' },
-  { label: 'Mission Control', path: '/mission-control' },
-  { label: 'Drone Setup', path: '/drone-setup' },
-  { label: 'Mission', path: '/missions' },
-  { label: 'Flight Plan', path: '/map' },
-  { label: 'Analyse', path: '/analytics' },
-  { label: 'Fleet', path: '/fleet' },
-  { label: 'Reports', path: '/reports' },
-  { label: 'Settings', path: '/settings' },
+import { useAuthStore } from '../../store/useAuthStore'
+import { hasPermission, type Permission } from '../../lib/permissions'
+
+/** Items a role cannot use are hidden (the API refuses them anyway). */
+const NAV_ITEMS: { label: string; path: string; need: Permission }[] = [
+  { label: 'Auto Mission', path: '/auto-mission', need: 'missions.manage' },
+  { label: 'Mission Control', path: '/mission-control', need: 'fleet.view' },
+  { label: 'Drone Setup', path: '/drone-setup', need: 'fleet.manage' },
+  { label: 'Mission', path: '/missions', need: 'missions.view' },
+  { label: 'Flight Plan', path: '/map', need: 'missions.view' },
+  { label: 'Analyse', path: '/analytics', need: 'analytics.view' },
+  { label: 'Fleet', path: '/fleet', need: 'fleet.view' },
+  { label: 'Reports', path: '/reports', need: 'missions.view' },
+  { label: 'Settings', path: '/settings', need: 'organization.view' },
 ]
 
 interface SidebarNavProps {
@@ -21,11 +25,16 @@ interface SidebarNavProps {
 export function SidebarNav({ open, onClose }: SidebarNavProps) {
   const navigate = useNavigate()
   const location = useLocation()
+  const perms = useAuthStore((s) => s.user?.permissions)
+  // Older sessions without a permission list fall back to showing everything (server still enforces)
+  const items = perms ? NAV_ITEMS.filter((i) => hasPermission(perms, i.need)) : NAV_ITEMS
 
   return (
     <>
       <aside
         aria-hidden={!open}
+        // closed drawer: its links must not take keyboard focus either
+        inert={!open}
         style={{
           position: 'fixed',
           zIndex: 40,
@@ -46,7 +55,7 @@ export function SidebarNav({ open, onClose }: SidebarNavProps) {
           </button>
         </div>
         <nav aria-label="Primary navigation" style={{ display: 'grid', gap: '.35rem' }}>
-          {NAV_ITEMS.map((item) => {
+          {items.map((item) => {
             const active = location.pathname === item.path
             return (
               <button

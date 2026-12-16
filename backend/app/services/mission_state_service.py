@@ -104,6 +104,12 @@ class MissionStateService:
                 created_at=now.replace(tzinfo=None),
             )
         )
+        try:  # persisted with the transition; pushed to clients after the commit below
+            from app.services import notifications
+            with self.db.begin_nested():
+                notifications.from_mission_transition(self.db, mission, current, target, now.isoformat())
+        except Exception:  # noqa: BLE001 - never block a state change on a notification
+            logger.exception("mission notification failed")
         # AuditRepository.record commits the transition and its history row together.
         AuditRepository(self.db).record(
             user_id=user.id if user else None,

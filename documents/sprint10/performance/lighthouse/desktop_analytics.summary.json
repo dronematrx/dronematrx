@@ -1,0 +1,53 @@
+{
+  "url": "http://localhost:5180/analytics",
+  "formFactor": "desktop",
+  "fetchTime": "2026-12-16T13:16:13.197Z",
+  "lighthouseVersion": "12.8.2",
+  "scores": {
+    "performance": 100,
+    "accessibility": 100,
+    "best-practices": 100,
+    "seo": 91
+  },
+  "metrics": {
+    "first-contentful-paint": "0.2 s",
+    "largest-contentful-paint": "0.6 s",
+    "total-blocking-time": "0 ms",
+    "cumulative-layout-shift": "0.004",
+    "speed-index": "0.4 s",
+    "interactive": "0.6 s"
+  },
+  "totalByteWeight": 152282,
+  "failedAudits": [
+    {
+      "id": "label-content-name-mismatch",
+      "title": "Elements with visible text labels do not have matching accessible names.",
+      "score": 0,
+      "displayValue": null
+    },
+    {
+      "id": "uses-text-compression",
+      "title": "Enable text compression",
+      "score": 0,
+      "displayValue": "Est savings of 101 KiB"
+    },
+    {
+      "id": "robots-txt",
+      "title": "robots.txt is not valid",
+      "score": 0,
+      "displayValue": "15 errors found"
+    },
+    {
+      "id": "network-dependency-tree-insight",
+      "title": "Network dependency tree",
+      "score": 0,
+      "displayValue": null
+    },
+    {
+      "id": "render-blocking-insight",
+      "title": "Render blocking requests",
+      "score": 0.5,
+      "displayValue": null
+    }
+  ]
+}

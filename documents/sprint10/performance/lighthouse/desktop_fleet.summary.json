@@ -1,0 +1,71 @@
+{
+  "url": "http://localhost:5180/fleet",
+  "formFactor": "desktop",
+  "fetchTime": "2026-12-16T13:15:46.875Z",
+  "lighthouseVersion": "12.8.2",
+  "scores": {
+    "performance": 97,
+    "accessibility": 100,
+    "best-practices": 100,
+    "seo": 91
+  },
+  "metrics": {
+    "first-contentful-paint": "0.2 s",
+    "largest-contentful-paint": "0.3 s",
+    "total-blocking-time": "0 ms",
+    "cumulative-layout-shift": "0.106",
+    "speed-index": "0.3 s",
+    "interactive": "0.3 s"
+  },
+  "totalByteWeight": 81310,
+  "failedAudits": [
+    {
+      "id": "cumulative-layout-shift",
+      "title": "Cumulative Layout Shift",
+      "score": 0.88,
+      "displayValue": "0.106"
+    },
+    {
+      "id": "layout-shifts",
+      "title": "Avoid large layout shifts",
+      "score": 0,
+      "displayValue": "3 layout shifts found"
+    },
+    {
+      "id": "label-content-name-mismatch",
+      "title": "Elements with visible text labels do not have matching accessible names.",
+      "score": 0,
+      "displayValue": null
+    },
+    {
+      "id": "uses-text-compression",
+      "title": "Enable text compression",
+      "score": 0.5,
+      "displayValue": "Est savings of 43 KiB"
+    },
+    {
+      "id": "robots-txt",
+      "title": "robots.txt is not valid",
+      "score": 0,
+      "displayValue": "15 errors found"
+    },
+    {
+      "id": "cls-culprits-insight",
+      "title": "Layout shift culprits",
+      "score": 0,
+      "displayValue": null
+    },
+    {
+      "id": "network-dependency-tree-insight",
+      "title": "Network dependency tree",
+      "score": 0,
+      "displayValue": null
+    },
+    {
+      "id": "render-blocking-insight",
+      "title": "Render blocking requests",
+      "score": 0.5,
+      "displayValue": null
+    }
+  ]
+}

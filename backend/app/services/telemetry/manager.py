@@ -30,6 +30,13 @@ class TelemetryManager:
         self.provider = provider
         self.connection_manager = connection_manager
         self._session_factory = session_factory
+        from app.core.config import get_settings
+        from app.websocket.fanout import DroneOrgIndex, TelemetryBatcher
+        s = get_settings()
+        # Tenant isolation: a drone's telemetry only reaches its own organization.
+        self.org_index = DroneOrgIndex(session_factory if callable(session_factory) else None)
+        self.batcher = TelemetryBatcher(connection_manager, s.TELEMETRY_BATCH_MS, s.TELEMETRY_BATCH_MAX)
+        self.unrouted = 0
         self.latest: dict[str, TelemetryUpdate] = {}
         # When each drone's latest frame *arrived here* (backend clock). Link freshness
         # is judged on this, not on the producer's timestamp: a simulator or vehicle
@@ -61,7 +68,11 @@ class TelemetryManager:
         received = datetime.now(timezone.utc)
         self.received_at[update.drone_id] = received
 
-        await self.connection_manager.broadcast_json({"type": "telemetry", "data": {**update.model_dump(mode="json"), "received_at": received.isoformat()}})
+        org = self.org_index.org_of(update.drone_id)
+        if org is not None:
+            await self.batcher.add(org, {**update.model_dump(mode="json"), "received_at": received.isoformat()})
+        else:
+            self.unrouted += 1  # unknown drone: never broadcast to everyone
 
         self._pending[update.drone_id] = update
         if self._writer is None or self._writer.done():

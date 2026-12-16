@@ -20,9 +20,11 @@ services:
       NATS_URL: nats://nats:4222
       NATS_STREAM: DRONES
       SIM_WORKSPACE: /workspace
-      # Capacity limit for this machine (Docker VM: 8 GB RAM). The Sprint 5
-      # 16-instance target needs the NUC i7 / 64 GB reference machine.
-      SIM_MAX_INSTANCES: ${SIM_MAX_INSTANCES:-8}
+      # PX4 process cap. Gazebo sessions stay at 8 on this machine (Docker VM:
+      # 8 GB RAM; Sprint 5 flew at most 3 in lockstep). PX4 SIH sessions (no
+      # Gazebo, Sprint 10.2) can use all 16.
+      SIM_MAX_INSTANCES: ${SIM_MAX_INSTANCES:-16}
+      SIM_MAX_GAZEBO_INSTANCES: ${SIM_MAX_GAZEBO_INSTANCES:-8}
       GZ_IP: 127.0.0.1
       PYTHONPATH: /opt/shared:/opt/simhost
       MEDIAMTX_RTSP: rtsp://mediamtx:8554

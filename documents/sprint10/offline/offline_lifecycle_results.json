@@ -1,0 +1,92 @@
+{
+  "run_at": "2026-12-16T13:23:07.301Z",
+  "duration_s": 21,
+  "build": "dist-lh",
+  "browser": "Chromium (Playwright), headless",
+  "passed": 14,
+  "failed": 0,
+  "steps": [
+    {
+      "step": "service worker installed and controlling the page",
+      "pass": true
+    },
+    {
+      "step": "viewed map tiles cached",
+      "pass": true,
+      "tiles_on_screen": 20,
+      "tiles_cached": 20
+    },
+    {
+      "step": "mission snapshot and user profile stored in IndexedDB",
+      "pass": true,
+      "kv_keys": [
+        "snapshot",
+        "user"
+      ]
+    },
+    {
+      "step": "no API response in any Cache Storage cache",
+      "pass": true,
+      "caches": {
+        "dm-shell-v1": 33,
+        "dm-tiles-v1": 20
+      },
+      "api_entries": 0
+    },
+    {
+      "step": "uncached tile request while offline gets no network (cached tiles must come from the device)",
+      "pass": true,
+      "uncached_tile_result": "TypeError: Failed to fetch"
+    },
+    {
+      "step": "app shell reloads with the web server stopped",
+      "pass": true
+    },
+    {
+      "step": "missions listed from the IndexedDB snapshot",
+      "pass": true,
+      "rows": 38
+    },
+    {
+      "step": "map opens offline with cached tiles",
+      "pass": true,
+      "tiles_on_screen": 20
+    },
+    {
+      "step": "note queued in IndexedDB while offline",
+      "pass": true,
+      "ops": 1
+    },
+    {
+      "step": "queue flushed automatically on reconnect",
+      "pass": true,
+      "sync_ms": 89
+    },
+    {
+      "step": "queued note stored on the server, flagged offline",
+      "pass": true,
+      "found": true
+    },
+    {
+      "step": "logout wipes IndexedDB, data caches and the token",
+      "pass": true,
+      "kv": 0,
+      "ops": 0,
+      "caches": [
+        "dm-shell-v1",
+        "dm-tiles-v1"
+      ]
+    },
+    {
+      "step": "old token refused by the server after logout",
+      "pass": true,
+      "status": 401
+    },
+    {
+      "step": "after logout, offline start shows no mission data",
+      "pass": true,
+      "url": "http://localhost:5180/login",
+      "rows": 0
+    }
+  ]
+}

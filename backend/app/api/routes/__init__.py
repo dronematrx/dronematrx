@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.api.routes import auth, auto_mission, drones, geofences, mission_control, mission_planning, missions, models, ops, orca, replay, safety, simulations
+from app.api.routes import admin, analytics, auth, auto_mission, drones, geofences, mission_control, mission_planning, missions, models, offline, ops, orca, replay, safety, simulations, system
 
 api_router = APIRouter()
 api_router.include_router(auth.router)
@@ -23,3 +23,7 @@ api_router.include_router(mission_control.video_router)
 api_router.include_router(mission_control.detections_router)
 api_router.include_router(models.router)
 api_router.include_router(safety.router)
+api_router.include_router(admin.router)
+api_router.include_router(system.router)
+api_router.include_router(analytics.router)
+api_router.include_router(offline.router)

@@ -9,6 +9,8 @@ import { formatArea } from '../lib/format'
 import { REPLAYABLE } from '../lib/replaySync'
 import { useAuthStore } from '../store/useAuthStore'
 import { useMissionStore } from '../store/useMissionStore'
+import { OfflineMissionList, OfflinePanel } from '../components/offline/OfflinePanel'
+import type { SnapshotMission } from '../api/offline'
 
 const STATUSES = ['draft', 'planning', 'validating', 'armed', 'active', 'completed', 'aborted']
 
@@ -73,6 +75,7 @@ export function MissionsPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [newName, setNewName] = useState('')
   const [createError, setCreateError] = useState<string | null>(null)
+  const [offlinePick, setOfflinePick] = useState<SnapshotMission | null>(null)
 
   useEffect(() => {
     fetchMissions()
@@ -127,6 +130,7 @@ export function MissionsPage() {
             </form>
           )}
           {selected && <MissionCard mission={selected} canWrite={canWrite} onOpen={() => navigate(openPath(selected))} />}
+          <OfflinePanel key={(selected ?? offlinePick)?.id ?? 'none'} mission={selected ?? offlinePick} />
         </div>
 
         <div>
@@ -137,6 +141,7 @@ export function MissionsPage() {
             <FilterField label="Date" value={date} onChange={setDate} placeholder="Date (YYYY-MM-DD)..." />
           </FilterBar>
           {missionsError && <p className="dm-error">{missionsError}</p>}
+          {missionsError && missions.length === 0 && <OfflineMissionList onPick={setOfflinePick} />}
           {missionsLoading && missions.length === 0 ? (
             <p style={{ opacity: 0.7 }}>Loading missions…</p>
           ) : (

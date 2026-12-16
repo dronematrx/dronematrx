@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 
@@ -79,8 +80,19 @@ async def lifespan(app: FastAPI):
         perception = PerceptionWorker(SessionLocal, mission_control.detections.handle)
         await perception.start()
     app.state.perception = perception
+    # Sprint 9: notifications are pushed on this loop after their transaction commits;
+    # system health is probed every 30 s (transitions raise notifications).
+    from app.services.notifications import dispatcher
+    from app.services.system_health import HealthService
+    dispatcher.bind(asyncio.get_running_loop(), connection_manager)
+    health = HealthService(SessionLocal, connection_manager, lambda: fleet_runtime, lambda: app.state.safety, lambda: app.state.perception)
+    if settings.SYSTEM_HEALTH_MONITOR_ENABLED:
+        await health.start()
+    app.state.health = health
 
     yield
+
+    await health.stop()
 
     if perception is not None:
         await perception.stop()

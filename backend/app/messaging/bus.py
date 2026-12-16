@@ -109,8 +109,12 @@ def consumer_specs(prefix: str) -> dict[str, dict[str, Any]]:
 
 
 class DroneBus:
-    def __init__(self, url: str, stream: str = "DRONES", prefix: str = "", max_age_hours: float = 24.0, connect_timeout_s: float = 2.0):
+    def __init__(self, url: str, stream: str = "DRONES", prefix: str = "", max_age_hours: float = 24.0, connect_timeout_s: float = 2.0,
+                 consumer_tag: str = ""):
         self.url = url
+        # A second backend on the same stream (stress run, CI against a shared NATS) needs its
+        # own durable consumers, or each backend would receive only part of the messages.
+        self.consumer_tag = consumer_tag
         self.stream = stream
         self.prefix = prefix
         self.max_age_hours = max_age_hours
@@ -199,8 +203,11 @@ class DroneBus:
 
     # ------------------------------------------------------------ topology
 
+    def durable_name(self, name: str) -> str:
+        return f"{name}-{self.consumer_tag}" if self.consumer_tag else name
+
     def deliver_subject(self, durable: str) -> str:
-        return f"dmx.deliver.{self.stream}.{durable}"
+        return f"dmx.deliver.{self.stream}.{self.durable_name(durable)}"
 
     def stream_config(self) -> api.StreamConfig:
         return api.StreamConfig(
@@ -225,22 +232,28 @@ class DroneBus:
             await self.js.add_stream(config)
         for name, spec in consumer_specs(self.prefix).items():
             consumer = api.ConsumerConfig(
-                durable_name=name,
+                durable_name=self.durable_name(name),
                 description=f"Drone MatrX {name}",
-                deliver_policy=spec["deliver"],
+                # A tagged side-by-side backend (NATS_CONSUMER_TAG, e.g. the Sprint 10
+                # stress rig) starts from new messages: replaying a backlog left while
+                # it was down got it dropped as a slow consumer in a loop.
+                deliver_policy=api.DeliverPolicy.NEW if self.consumer_tag else spec["deliver"],
                 ack_policy=api.AckPolicy.EXPLICIT,
                 ack_wait=ACK_WAIT_S,
                 max_deliver=MAX_DELIVER,
                 filter_subjects=spec["filters"],
                 max_ack_pending=20_000,
                 deliver_subject=self.deliver_subject(name),
-                deliver_group=name,
+                deliver_group=self.durable_name(name),
             )
             try:
-                existing = await self.js.consumer_info(self.stream, name)
+                existing = await self.js.consumer_info(self.stream, self.durable_name(name))
                 stale_filters = sorted(existing.config.filter_subjects or [existing.config.filter_subject or ""]) != sorted(spec["filters"])
-                if existing.config.deliver_subject != consumer.deliver_subject or stale_filters:
-                    await self.js.delete_consumer(self.stream, name)  # stale definition: recreate
+                # Tagged durables belong to a throw-away side-by-side backend: recreate them
+                # on every start so a stalled backlog from an earlier process (seen in the
+                # Sprint 10 stress rig: 120k pending, 15k unacked) never carries over.
+                if self.consumer_tag or existing.config.deliver_subject != consumer.deliver_subject or stale_filters:
+                    await self.js.delete_consumer(self.stream, self.durable_name(name))  # stale definition: recreate
                     await self.js.add_consumer(self.stream, consumer)
             except NotFoundError:
                 await self.js.add_consumer(self.stream, consumer)
@@ -327,7 +340,7 @@ class DroneBus:
                 log_event(logger, "nats.handler_failed", logging.ERROR, consumer=durable, subject=decoded.subject)
                 await msg.nak(delay=1.0)
 
-        self._subs[durable] = await self.nc.subscribe(self.deliver_subject(durable), queue=durable, cb=on_msg, pending_msgs_limit=100_000)
+        self._subs[durable] = await self.nc.subscribe(self.deliver_subject(durable), queue=self.durable_name(durable), cb=on_msg, pending_msgs_limit=100_000)
 
     async def unsubscribe(self, durable: str) -> None:
         """Leave the queue group (e.g. consumer shutdown); the durable keeps its position."""
@@ -385,7 +398,7 @@ class DroneBus:
         consumers = []
         for name in consumer_specs(self.prefix):
             try:
-                ci = await self.js.consumer_info(self.stream, name)
+                ci = await self.js.consumer_info(self.stream, self.durable_name(name))
                 consumers.append(
                     {
                         "name": name,

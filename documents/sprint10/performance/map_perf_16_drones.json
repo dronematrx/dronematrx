@@ -1,0 +1,37 @@
+{
+  "route": "/map",
+  "measured_s": 60,
+  "headless": true,
+  "fps": 60,
+  "long_tasks": {
+    "count": 0,
+    "max_ms": 0,
+    "total_ms": 0
+  },
+  "websocket": {
+    "frames_per_s": 15.1,
+    "telemetry_batches_per_s": 2.8,
+    "telemetry_samples_per_s": 30.5,
+    "samples_per_batch": 10.8,
+    "kb_per_s": 124.3,
+    "frame_types": {
+      "orca": 303,
+      "comms": 302,
+      "telemetry_batch": 170,
+      "simulation": 36,
+      "drone_alert": 30,
+      "notification": 23,
+      "safety_alert": 23,
+      "simulation_event": 5,
+      "command": 16
+    }
+  },
+  "map": {
+    "marker_icons": 0,
+    "vector_paths": 34
+  },
+  "js_heap_mb": {
+    "start": 10.3,
+    "end": 13.9
+  }
+}

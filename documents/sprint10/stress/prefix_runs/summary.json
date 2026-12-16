@@ -1,0 +1,320 @@
+{
+  "runs": [
+    {
+      "run": "20261215_213325-01",
+      "final_state": "stopped",
+      "altitude_layers": 4,
+      "tasks": {
+        "total": 48,
+        "assigned": 48,
+        "completed": 45,
+        "failed": 0,
+        "coverage_pct": 96.39,
+        "planned_coverage_pct": 100.0
+      },
+      "planning_s": 2.7,
+      "startup_to_running_s": 281.1,
+      "run_s": 902.7,
+      "cbba": {
+        "converged": true,
+        "iterations": 19,
+        "task_count": 48,
+        "assigned_count": 48,
+        "unassigned_count": 0
+      },
+      "reallocations": [
+        {
+          "type": "kill",
+          "latency_s": 1.56,
+          "moved_tasks": 16,
+          "response": "CBBA re-allocated SIM-02's 3 unfinished tasks across 13 drones (16 assignments changed, 0 infeasible)"
+        },
+        {
+          "type": "battery",
+          "latency_s": 22.46,
+          "moved_tasks": 11,
+          "response": "CBBA re-allocated SIM-08's 2 unfinished tasks across 12 drones (11 assignments changed, 0 infeasible)"
+        }
+      ],
+      "comm_lost": 63,
+      "drone_left_mission": 3,
+      "telemetry_min_rate_hz": 1.428,
+      "separation": {
+        "airborne_samples": 11573,
+        "min": {
+          "distance_m": 1.13,
+          "pair": [
+            "SIM-04",
+            "SIM-08"
+          ],
+          "utc": "2026-12-15T16:10:31.970408+00:00",
+          "alt_m": [
+            49.9,
+            50.0
+          ],
+          "dt_s": 0.08
+        },
+        "close_approaches": [
+          {
+            "distance_m": 1.13,
+            "pair": [
+              "SIM-04",
+              "SIM-08"
+            ],
+            "utc": "2026-12-15T16:10:31.970408+00:00",
+            "alt_m": [
+              49.9,
+              50.0
+            ],
+            "dt_s": 0.08
+          },
+          {
+            "distance_m": 2.01,
+            "pair": [
+              "SIM-09",
+              "SIM-13"
+            ],
+            "utc": "2026-12-15T16:12:03.237969+00:00",
+            "alt_m": [
+              60.1,
+              60.0
+            ],
+            "dt_s": 0.0
+          },
+          {
+            "distance_m": 3.83,
+            "pair": [
+              "SIM-04",
+              "SIM-13"
+            ],
+            "utc": "2026-12-15T16:15:32.441581+00:00",
+            "alt_m": [
+              50.0,
+              53.2
+            ],
+            "dt_s": 0.01
+          }
+        ]
+      },
+      "leftover_px4_processes": 0
+    },
+    {
+      "run": "20261215_213325-02",
+      "final_state": "completed",
+      "altitude_layers": 4,
+      "tasks": {
+        "total": 48,
+        "assigned": 48,
+        "completed": 48,
+        "failed": 0,
+        "coverage_pct": 100.0,
+        "planned_coverage_pct": 100.0
+      },
+      "planning_s": 4.5,
+      "startup_to_running_s": 211.6,
+      "run_s": 435.7,
+      "cbba": {
+        "converged": true,
+        "iterations": 19,
+        "task_count": 48,
+        "assigned_count": 48,
+        "unassigned_count": 0
+      },
+      "reallocations": [
+        {
+          "type": "kill",
+          "latency_s": 2.61,
+          "moved_tasks": 28,
+          "response": "CBBA re-allocated SIM-02's 3 unfinished tasks across 13 drones (28 assignments changed, 0 infeasible)"
+        },
+        {
+          "type": "battery",
+          "latency_s": 18.39,
+          "moved_tasks": 20,
+          "response": "CBBA re-allocated SIM-08's 3 unfinished tasks across 12 drones (20 assignments changed, 0 infeasible)"
+        }
+      ],
+      "comm_lost": 26,
+      "drone_left_mission": 0,
+      "telemetry_min_rate_hz": 1.533,
+      "separation": {
+        "airborne_samples": 7546,
+        "min": {
+          "distance_m": 1.26,
+          "pair": [
+            "SIM-07",
+            "SIM-12"
+          ],
+          "utc": "2026-12-15T16:27:23.146981+00:00",
+          "alt_m": [
+            39.7,
+            38.9
+          ],
+          "dt_s": 0.0
+        },
+        "close_approaches": [
+          {
+            "distance_m": 1.26,
+            "pair": [
+              "SIM-07",
+              "SIM-12"
+            ],
+            "utc": "2026-12-15T16:27:23.146981+00:00",
+            "alt_m": [
+              39.7,
+              38.9
+            ],
+            "dt_s": 0.0
+          },
+          {
+            "distance_m": 2.37,
+            "pair": [
+              "SIM-06",
+              "SIM-10"
+            ],
+            "utc": "2026-12-15T16:27:51.022584+00:00",
+            "alt_m": [
+              70.1,
+              69.9
+            ],
+            "dt_s": 0.04
+          },
+          {
+            "distance_m": 3.21,
+            "pair": [
+              "SIM-12",
+              "SIM-13"
+            ],
+            "utc": "2026-12-15T16:27:31.695251+00:00",
+            "alt_m": [
+              50.0,
+              51.0
+            ],
+            "dt_s": 0.0
+          },
+          {
+            "distance_m": 3.67,
+            "pair": [
+              "SIM-02",
+              "SIM-06"
+            ],
+            "utc": "2026-12-15T16:27:36.091328+00:00",
+            "alt_m": [
+              69.8,
+              70.2
+            ],
+            "dt_s": 0.0
+          },
+          {
+            "distance_m": 3.93,
+            "pair": [
+              "SIM-09",
+              "SIM-10"
+            ],
+            "utc": "2026-12-15T16:27:28.630158+00:00",
+            "alt_m": [
+              59.8,
+              57.8
+            ],
+            "dt_s": 0.0
+          },
+          {
+            "distance_m": 4.43,
+            "pair": [
+              "SIM-05",
+              "SIM-06"
+            ],
+            "utc": "2026-12-15T16:27:23.146818+00:00",
+            "alt_m": [
+              59.8,
+              63.4
+            ],
+            "dt_s": 0.0
+          },
+          {
+            "distance_m": 4.46,
+            "pair": [
+              "SIM-04",
+              "SIM-06"
+            ],
+            "utc": "2026-12-15T16:27:20.226673+00:00",
+            "alt_m": [
+              49.9,
+              54.0
+            ],
+            "dt_s": 0.0
+          },
+          {
+            "distance_m": 4.49,
+            "pair": [
+              "SIM-03",
+              "SIM-06"
+            ],
+            "utc": "2026-12-15T16:27:16.190418+00:00",
+            "alt_m": [
+              39.9,
+              44.1
+            ],
+            "dt_s": 0.0
+          }
+        ]
+      },
+      "leftover_px4_processes": 0
+    }
+  ],
+  "memory": {
+    "memory_20261215_213325.csv": {
+      "samples": 126,
+      "from": "2026-12-15T16:03:27.356721+00:00",
+      "to": "2026-12-15T16:40:31.693257+00:00",
+      "backend_rss_mb": {
+        "start": 146.5,
+        "end": 120.8,
+        "min": 120.7,
+        "max": 170.6,
+        "median": 168.4
+      },
+      "px4_processes": {
+        "start": 0.0,
+        "end": 15.0,
+        "min": 0.0,
+        "max": 16.0,
+        "median": 15.0
+      },
+      "px4_rss_mb": {
+        "start": 0.0,
+        "end": 285.3,
+        "min": 0.0,
+        "max": 305.2,
+        "median": 284.4
+      },
+      "simhost_mb": {
+        "start": 97.0,
+        "end": 240.2,
+        "min": 97.0,
+        "max": 271.9,
+        "median": 232.3
+      },
+      "db_mb": {
+        "start": 196.3,
+        "end": 242.7,
+        "min": 196.3,
+        "max": 279.4,
+        "median": 226.2
+      },
+      "nats_mb": {
+        "start": 86.3,
+        "end": 189.5,
+        "min": 80.6,
+        "max": 282.2,
+        "median": 163.1
+      },
+      "backend_rss_slope_mb_per_h": -28.49
+    }
+  },
+  "method": {
+    "pair_dt_s": 0.3,
+    "close_m": 5.0,
+    "min_alt_m": 5.0
+  }
+}

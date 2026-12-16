@@ -119,8 +119,8 @@ export function MapPage() {
         {/* LEFT CONTROL RAIL */}
         <aside style={{ background: 'var(--dm-navy-900)', padding: 'var(--dm-space-md)', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 'var(--dm-space-md)' }}>
           <div>
-            <label style={{ fontSize: '.75rem', textTransform: 'uppercase', opacity: 0.7 }}>Mission</label>
-            <select value={selectedMissionId} onChange={(e) => selectMission(e.target.value)} className="dm-input" style={{ width: '100%', marginTop: '.35rem' }}>
+            <label htmlFor="map-mission-select" style={{ fontSize: '.75rem', textTransform: 'uppercase', opacity: 0.7 }}>Mission</label>
+            <select id="map-mission-select" value={selectedMissionId} onChange={(e) => selectMission(e.target.value)} className="dm-input" style={{ width: '100%', marginTop: '.35rem' }}>
               <option value="">Select mission…</option>
               {missions.map((m) => (
                 <option key={m.id} value={m.id}>

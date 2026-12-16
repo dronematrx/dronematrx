@@ -31,7 +31,7 @@ test('capture sprint 3 screens', async ({ page }) => {
   await page.waitForTimeout(800)
   await page.screenshot({ path: `${OUT}/16-wizard-step4-sensors.png` })
 
-  await page.goto('/settings')
+  await page.goto('/settings?tab=geofences')
   await page.waitForTimeout(1500)
   await page.screenshot({ path: `${OUT}/17-geofence-library.png` })
   await page.goto('/map')

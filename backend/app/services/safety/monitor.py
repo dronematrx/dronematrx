@@ -409,7 +409,8 @@ class SafetyService:
                 self._record(db, e, flight_events)
             for c in cmds:
                 self._command(db, c, flight_events)
-        self.last_tick = {"drones": len(snaps), "events": len(events), "commands": len(cmds), "elapsed_ms": round((time.perf_counter() - t0) * 1000, 2)}
+        self.last_tick = {"drones": len(snaps), "events": len(events), "commands": len(cmds), "elapsed_ms": round((time.perf_counter() - t0) * 1000, 2),
+                          "at": time.time()}
         return self.last_tick
 
     def _record(self, db: Session, e: Event, flight_events) -> None:

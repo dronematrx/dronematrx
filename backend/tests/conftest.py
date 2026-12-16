@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 # imported: tests must not start the live telemetry background loop against
 # the dev database, and must not have it write to the wrong DB.
 os.environ["TELEMETRY_SIMULATOR_ENABLED"] = "false"
+os.environ.setdefault("SYSTEM_HEALTH_MONITOR_ENABLED", "false")
 
 import pytest
 import sqlalchemy
@@ -151,3 +152,11 @@ def sample_drone(db, organization) -> Drone:
 
 
 assert sqlalchemy.__version__
+
+
+@pytest.fixture(autouse=True)
+def _reset_rate_limits():
+    """Login/invite rate limits are per process; tests log in far more often than a person."""
+    from app.core import rate_limit
+    rate_limit.reset_all()
+    yield

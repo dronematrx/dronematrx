@@ -32,6 +32,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
+import threading
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -70,6 +71,23 @@ settings = get_settings()
 TASK_SENSORS = {"survey": ["camera"], "mapping": ["camera"], "search": ["thermal"], "inspection": ["camera"],
                 "agriculture": ["multispectral"], "custom": ["camera"]}
 SPEEDS = (1.0, 2.0, 5.0, 10.0)
+REPLAN_ATTEMPTS = 3  # HOLD -> upload -> MISSION tries per drone before RTL + re-allocation
+REPLAN_RETRY_S = 1.0
+# Sprint 10.2 (stress run 3): 13 simultaneous HOLD/upload/MISSION sequences saturated the
+# simhost MAVLink links, stalled telemetry fleet-wide and made every upload fail, which
+# then sent drone after drone home. Bound the concurrency, and give failed uploads one
+# more round after a cool-down before falling back to RTL.
+REPLAN_CONCURRENCY = 4
+REPLAN_ROUNDS = 2
+REPLAN_COOLDOWN_S = 5.0
+_replan_slots = threading.BoundedSemaphore(REPLAN_CONCURRENCY)
+ALT_LAYER_SPACING_M = 10.0  # = AltitudeBandManager.band_spacing_m (Sprint 4 ORCA bands)
+MAX_SIM_ALT_M = 120.0
+
+
+def layer_altitude(base_alt_m: float, drone_index: int, layers: int) -> float:
+    """Cruise altitude of the drone at `drone_index` when the fleet is spread over `layers` altitudes."""
+    return base_alt_m + (drone_index % max(layers, 1)) * ALT_LAYER_SPACING_M
 TRACK_MIN_DT_S = 1.0  # simulated seconds between stored track points
 GPS_ERROR_ALERT_M = 5.0
 EVENT_TYPES = (
@@ -119,6 +137,7 @@ class SimulationService:
             h = self.client.health()
             cap = h.get("capacity", {})
             return {"available": True, "max_instances": cap.get("max_instances"), "running_instances": cap.get("running_instances", 0),
+                    "max_gazebo_instances": cap.get("max_gazebo_instances"), "physics": cap.get("physics") or ["gazebo"],
                     "versions": h.get("versions"), "nats_connected": h.get("nats", {}).get("connected"), "host": cap}
         except SimhostError as exc:
             return {"available": False, "max_instances": None, "error": str(exc)}
@@ -210,6 +229,23 @@ class SimulationService:
         speed = float(config.get("speed", 1.0))
         if speed not in SPEEDS:
             raise SimulationError("SPEED", f"Speed must be one of {SPEEDS}")
+        # Sprint 10.2: "sih" flies PX4's built-in physics per drone (no Gazebo): real-time
+        # only, no ground truth / obstacles / wind / cameras, but light enough for 16 drones.
+        physics = str(config.get("physics", "gazebo"))
+        if physics not in ("gazebo", "sih"):
+            raise SimulationError("PHYSICS", "physics must be 'gazebo' or 'sih'")
+        if physics == "sih" and speed != 1.0:
+            raise SimulationError("SPEED", "PX4 SIH runs in real time only (speed 1x)")
+        # Sprint 10.2: ORCA does not steer PX4-flown simulation drones (Sprint 5 limitation),
+        # so crossing lanes at one altitude can meet. altitude_layers > 1 spreads the fleet
+        # over that many cruise altitudes ALT_LAYER_SPACING_M apart (the Sprint 4 band
+        # spacing): drone i flies at altitude_m + (i % layers) * spacing. Default 1 = as before.
+        layers = int(config.get("altitude_layers", 1))
+        base_alt = float(((mission.config or {}).get("flight", {}) or {}).get("altitude_m", 40))
+        top_alt = base_alt + (max(layers, 1) - 1) * ALT_LAYER_SPACING_M
+        if layers < 1 or top_alt > MAX_SIM_ALT_M:
+            raise SimulationError("ALTITUDE_LAYERS", f"{layers} altitude layers from {base_alt:g} m need up to {top_alt:g} m; "
+                                  f"the limit is {MAX_SIM_ALT_M:g} m", 422)
         sess = SimulationSession(
             organization_id=mission.organization_id,
             mission_id=mission.id,
@@ -225,6 +261,8 @@ class SimulationService:
                 "link_loss_policy": (mission.config or {}).get("constraints", {}).get("link_loss_policy", "RTH"),
                 "auto_reallocate": bool(config.get("auto_reallocate", True)),
                 "seed": int(config.get("seed", 42)),
+                "physics": physics,
+                "altitude_layers": layers,
                 "flight": (mission.config or {}).get("flight", {}),
                 "constraints": (mission.config or {}).get("constraints", {}),
                 "aoi": geography_to_geojson(mission.aoi_geometry),
@@ -305,11 +343,19 @@ class SimulationService:
         cap = SimulationService(self.db, self.client).capacity()
         check("SIMHOST", cap.get("available", False), "Simulation host reachable" if cap.get("available") else f"Simulation host unavailable: {cap.get('error')}")
         versions = cap.get("versions") or {}
-        check("GAZEBO", bool(versions.get("gazebo") and versions["gazebo"] != "unknown"), f"Gazebo: {versions.get('gazebo', 'not available')}")
+        physics = (sess.config or {}).get("physics", "gazebo")
+        if physics == "sih":
+            check("PHYSICS", "sih" in (cap.get("physics") or []), "PX4 SIH physics (no Gazebo)" if "sih" in (cap.get("physics") or [])
+                  else "Simulation host does not support PX4 SIH")
+        else:
+            check("GAZEBO", bool(versions.get("gazebo") and versions["gazebo"] != "unknown"), f"Gazebo: {versions.get('gazebo', 'not available')}")
         check("SITL", bool(versions.get("px4") and versions["px4"] != "unknown"), f"PX4 SITL: {versions.get('px4', 'not available')}")
-        free = (cap.get("max_instances") or 0) - (cap.get("running_instances") or 0)
+        limit = cap.get("max_instances") or 0
+        if physics != "sih" and cap.get("max_gazebo_instances"):
+            limit = min(limit, cap["max_gazebo_instances"])
+        free = limit - (cap.get("running_instances") or 0)
         check("DRONE_COUNT", cap.get("available", False) and sess.requested_drones <= free,
-              f"{sess.requested_drones} drones requested, {free} SITL slots free (limit {cap.get('max_instances')})")
+              f"{sess.requested_drones} drones requested, {free} SITL slots free (limit {limit}, {physics})")
         check("PORTS", cap.get("available", False) and free >= sess.requested_drones, "MAVLink ports 14540+i available" if free >= sess.requested_drones else "Not enough free MAVLink ports")
         check("NATS", bool(cap.get("nats_connected")), "Simulator connected to the NATS telemetry bus" if cap.get("nats_connected") else "Simulator not connected to NATS")
         runtime_ok = SimulationOrchestrator.instance is not None and SimulationOrchestrator.instance.telemetry_ready()
@@ -441,6 +487,9 @@ class ActiveRun:
     last_persist: float = 0.0
     auto_reallocate: bool = True
     seed: int = 42
+    altitude_layers: int = 1
+    replan_lock: asyncio.Lock | None = None  # serialises background re-plan uploads
+    pending_replans: int = 0
 
 
 class SimulationOrchestrator:
@@ -550,6 +599,7 @@ class SimulationOrchestrator:
                 "session_id": str(sess.id), "world_sdf": sess.world["sdf_uri"], "world_name": sess.world["world_name"],
                 "origin": sess.world["frame"]["origin"], "speed": 1.0, "link_loss_policy": sess.config.get("link_loss_policy", "RTH"),
                 "seed": sess.config.get("seed", 42), "cruise_speed_mps": float(sess.config["flight"].get("speed_mps", 8)),
+                "physics": sess.config.get("physics", "gazebo"),
                 "drones": [{"uin": i.uin, "drone_id": str(i.drone_id), "name": db.get(Drone, i.drone_id).name, "pose": i.spawn["pose"]} for i in sess.instances],
             }
             self._register_run(db, sess, mission)
@@ -638,6 +688,7 @@ class SimulationOrchestrator:
             projection=projection, aoi_local=projection.polygon_to_local(aoi), swath_m=float(passes[0]["swath_m"]) if passes else 30.0,
             frame=EnuFrame(frame_o["latitude"], frame_o["longitude"], frame_o["height_m"]) if frame_o else None,
             speed=sess.speed, auto_reallocate=sess.config.get("auto_reallocate", True), seed=sess.config.get("seed", 42),
+            altitude_layers=int(sess.config.get("altitude_layers", 1)),
         )
         self.runs[sess.id] = run
         for uin in drones:
@@ -647,7 +698,8 @@ class SimulationOrchestrator:
         if not path:
             return None
         start = (dr.lon, dr.lat) if (airborne and dr.lon is not None) else dr.start
-        built = build_mission(start, path, run.geoms, float(run.flight.get("altitude_m", 40)), float(run.flight.get("speed_mps", 8)),
+        built = build_mission(start, path, run.geoms, layer_altitude(float(run.flight.get("altitude_m", 40)), dr.index, run.altitude_layers),
+                              float(run.flight.get("speed_mps", 8)),
                               rth_on_complete=bool(run.flight.get("rth_on_complete", True)),
                               stop_and_turn=run.flight.get("turn_behaviour") == "stop_and_turn", airborne=airborne)
         dr.seq_map, dr.mission_count, dr.reached = built.seq_map, len(built.items), set()
@@ -889,6 +941,15 @@ class SimulationOrchestrator:
                 self._spawn(self.finish(run.session_id, "aborted", "All simulated drones failed"))
             return
         result = await asyncio.to_thread(self._cbba_reallocate, run, lost, survivors, remaining)
+        fallback = not result.converged
+        if fallback:
+            # Sprint 10.2 (stress run): under load CBBA hit its time limit after 5
+            # iterations and its partial answer left 24 tasks unassigned, most of them
+            # already on survivors' routes; they were all marked failed. Keep the
+            # survivors' routes and hand the lost drone's tasks out greedily instead.
+            logger.warning("CBBA did not converge in %d iterations (timed_out=%s); using the keep-routes fallback",
+                           result.iterations, result.timed_out)
+            result = self._fallback_reallocation(run, survivors, remaining, result)
         moved: dict[str, str] = {}
         uploads: dict[str, BuiltMission] = {}
         by_id = {d.drone_id: d for d in survivors}
@@ -910,15 +971,93 @@ class SimulationOrchestrator:
         # routes (HOLD -> upload -> MISSION per drone, in parallel) follows.
         await self._event(run, "tasks_reallocated", "orchestrator", lost, None, None,
                           f"CBBA re-allocated {lost.name}'s {len(remaining)} unfinished tasks across {len(survivors)} drones "
-                          f"({len(moved)} assignments changed, {len(result.unassigned)} infeasible)",
+                          f"({len(moved)} assignments changed, {len(result.unassigned)} infeasible"
+                          f"{'; CBBA did not converge in time, nearest-drone fallback' if fallback else ''})",
                           "replanned", {"reason": reason, "moved": moved, "unassigned": list(result.unassigned),
-                                        "iterations": result.iterations, "converged": result.converged})
-        outcomes = await asyncio.gather(*(asyncio.to_thread(self._upload_replan, run, uin, built) for uin, built in uploads.items()))
-        ok = [u for u, good in zip(uploads, outcomes) if good]
-        await self._event(run, "mission_uploaded", "orchestrator", None, None, None,
-                          f"Re-planned routes active on {len(ok)}/{len(uploads)} drones",
-                          "replanned" if len(ok) == len(uploads) else "continued",
-                          {run.drones[u].name: len(run.drones[u].path) for u in uploads})
+                                        "iterations": result.iterations, "converged": result.converged, "fallback": fallback})
+        # Sprint 10.2 (16-drone stress): the uploads run in the background. Awaiting them
+        # here blocked the NATS handler that called us for the whole HOLD -> upload ->
+        # MISSION round of ~13 drones (7-15 s), so every drone's telemetry queued behind
+        # it and the whole fleet was marked comm_lost after each re-allocation.
+        if uploads:
+            run.pending_replans += 1
+            self._spawn(self._apply_replan(run, uploads))
+
+    async def _apply_replan(self, run: ActiveRun, uploads: dict[str, BuiltMission]) -> None:
+        """Upload re-planned routes; one re-plan at a time per run, in decision order."""
+        if run.replan_lock is None:
+            run.replan_lock = asyncio.Lock()
+        try:
+            async with run.replan_lock:
+                outcomes = await asyncio.gather(*(asyncio.to_thread(self._upload_replan, run, uin, built) for uin, built in uploads.items()))
+                ok = [u for u, good in zip(uploads, outcomes) if good]
+                for _ in range(REPLAN_ROUNDS - 1):
+                    retry = [u for u in uploads if u not in ok]
+                    if not retry or run.session_id not in self.runs:
+                        break
+                    # usually a congested link, not a broken drone: let it drain, then retry
+                    # the failures one at a time before sending anyone home
+                    logger.warning("re-plan uploads failed for %s; retrying after %.0f s", ", ".join(retry), REPLAN_COOLDOWN_S)
+                    await asyncio.sleep(REPLAN_COOLDOWN_S)
+                    for uin in retry:
+                        if await asyncio.to_thread(self._upload_replan, run, uin, uploads[uin]):
+                            ok.append(uin)
+                await self._event(run, "mission_uploaded", "orchestrator", None, None, None,
+                                  f"Re-planned routes active on {len(ok)}/{len(uploads)} drones",
+                                  "replanned" if len(ok) == len(uploads) else "continued",
+                                  {run.drones[u].name: len(run.drones[u].path) for u in uploads})
+                # A drone whose new route never got on board is in HOLD (or still on its old
+                # route): send it home and give its tasks to the others.
+                for uin in (u for u in uploads if u not in ok):
+                    dr = run.drones[uin]
+                    if dr.failed or dr.returning or run.session_id not in self.runs:
+                        continue
+                    dr.returning = True
+                    dr.state = "returning"
+                    await self._event(run, "rth_commanded", "orchestrator", dr, "flying", "returning",
+                                      f"Re-planned route could not be uploaded to {dr.name} after {REPLAN_ATTEMPTS * REPLAN_ROUNDS} attempts: "
+                                      f"returning to launch, tasks re-allocated", "continued", {"reason": "replan_upload_failed"})
+                    await asyncio.to_thread(self._command_rtl, run, dr)
+                    await self._reallocate(run, dr, "replan_upload_failed")
+        finally:
+            run.pending_replans -= 1
+
+    async def replans_settled(self, session_id: uuid.UUID, timeout_s: float = 30.0) -> bool:
+        """Wait until background re-plan uploads of a run are done (tests, shutdown)."""
+        t0 = time.monotonic()
+        while (run := self.runs.get(session_id)) is not None and run.pending_replans > 0:
+            if time.monotonic() - t0 > timeout_s:
+                return False
+            await asyncio.sleep(0.02)
+        return True
+
+    # load-balancing weight of the fallback: one more task on a drone counts like this many metres
+    FALLBACK_TASK_WEIGHT_M = 150.0
+
+    def _fallback_reallocation(self, run: ActiveRun, survivors: list[DroneRun], remaining: list[tuple[str, int]],
+                               cbba: AllocationResult) -> AllocationResult:
+        """Survivors keep their unfinished routes; each of the lost drone's tasks is appended
+        to the survivor whose route ends nearest to it, weighted by how many tasks it has."""
+        paths = {d.drone_id: [(k, o) for k, o in d.path if run.tasks[k]["status"] != "completed"] for d in survivors}
+
+        def end_point(d: DroneRun):
+            path = paths[d.drone_id]
+            if path:
+                coords = run.geoms[path[-1][0]].coords
+                return run.projection.to_local(*coords[-1])
+            return run.projection.to_local(d.lon, d.lat)
+
+        for k, o in remaining:
+            start = run.projection.to_local(*run.geoms[k].coords[0])
+            best = min(survivors, key=lambda d: math.dist(end_point(d), start) + self.FALLBACK_TASK_WEIGHT_M * len(paths[d.drone_id]))
+            paths[best.drone_id].append((k, o))
+        plans = {aid: AgentPlan(agent_id=aid, path=[PathStep(task_id=k, orientation=o) for k, o in p], bundle=[k for k, _ in p])
+                 for aid, p in paths.items()}
+        return AllocationResult(algorithm="cbba+fallback", converged=False, timed_out=cbba.timed_out, iterations=cbba.iterations,
+                                consensus_rounds=cbba.consensus_rounds, messages_exchanged=cbba.messages_exchanged,
+                                convergence_time_s=cbba.convergence_time_s,
+                                assignments={s.task_id: a for a, pl in plans.items() for s in pl.path},
+                                winning_bids={}, agent_plans=plans, unassigned={})
 
     def _cbba_reallocate(self, run: ActiveRun, lost: DroneRun, survivors: list[DroneRun], remaining: list[tuple[str, int]]) -> AllocationResult:
         """Warm-started CBBA (the Sprint 3 engine): survivors keep their
@@ -947,24 +1086,35 @@ class SimulationOrchestrator:
         return get_algorithm("cbba").reallocate(problem, previous, removed_agent_ids=[lost.drone_id])
 
     def _upload_replan(self, run: ActiveRun, uin: str, built: BuiltMission) -> bool:
-        """HOLD -> upload the re-planned mission -> resume MISSION for one drone."""
+        """HOLD -> upload the re-planned mission -> resume MISSION for one drone.
+
+        Sprint 10.2: with 16 PX4 instances a single MAVLink step sometimes times out
+        ("No COMMAND_ACK", "Mission upload timed out"). Each attempt repeats the whole
+        sequence (HOLD and the upload are idempotent); after REPLAN_ATTEMPTS the caller
+        sends the drone home and re-allocates its tasks instead of leaving it in HOLD."""
         dr = run.drones[uin]
-        with self.session_factory() as db:
-            mission = db.get(Mission, run.mission_id)
-            adapter = SimulationAdapter(self.client, str(run.session_id), mission, db.get(Drone, uuid.UUID(dr.drone_id)))
-            try:
-                adapter.hold()
-                res = adapter.upload_mission(built.items)
-                dr.mission_gen = (res.get(uin) or {}).get("gen")
-                adapter.start_mission()
-                inst = db.get(SimulationDroneInstance, dr.instance_id)
-                inst.route = built.as_dict()
-                inst.bundle = [k for k, _ in dr.path]
-                db.commit()
-                return True
-            except (SimhostError, AdapterError) as exc:
-                logger.warning("replan upload failed for %s: %s", uin, exc)
+        for attempt in range(1, REPLAN_ATTEMPTS + 1):
+            if dr.failed or run.session_id not in self.runs:
                 return False
+            with self.session_factory() as db:
+                mission = db.get(Mission, run.mission_id)
+                adapter = SimulationAdapter(self.client, str(run.session_id), mission, db.get(Drone, uuid.UUID(dr.drone_id)))
+                try:
+                    with _replan_slots:
+                        adapter.hold()
+                        res = adapter.upload_mission(built.items)
+                        dr.mission_gen = (res.get(uin) or {}).get("gen")
+                        adapter.start_mission()
+                    inst = db.get(SimulationDroneInstance, dr.instance_id)
+                    inst.route = built.as_dict()
+                    inst.bundle = [k for k, _ in dr.path]
+                    db.commit()
+                    return True
+                except (SimhostError, AdapterError) as exc:
+                    logger.warning("replan upload failed for %s (attempt %d/%d): %s", uin, attempt, REPLAN_ATTEMPTS, exc)
+            if attempt < REPLAN_ATTEMPTS:
+                time.sleep(REPLAN_RETRY_S * attempt)
+        return False
 
     # ------------------------------------------------------------ controls
 

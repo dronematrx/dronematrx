@@ -9,6 +9,9 @@ export interface User {
   active: boolean
   last_login: string | null
   created_at: string
+  /** From /auth/me: the server's permission list for this role (UI hiding only; the API enforces). */
+  permissions?: string[]
+  organization_name?: string | null
 }
 
 export interface TokenResponse {

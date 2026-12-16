@@ -52,3 +52,7 @@ __all__ = [
     "SafeLandingSite",
     "RecoveryPolicy",
 ]
+
+from app.models.sprint9_10 import Notification, NotificationState, OfflineSyncOp, PluginConfig, UserInvitation  # noqa: E402
+
+__all__ += ["Notification", "NotificationState", "OfflineSyncOp", "PluginConfig", "UserInvitation"]

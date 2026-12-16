@@ -1,0 +1,5 @@
+{
+  "label": "20261215_230756-03",
+  "error": "RuntimeError: POST /simulations/1d7ee46a-566f-4620-8e41-76e9de1ba279/stop -> 401: {\"detail\":\"Token expired\"}",
+  "ended_utc": "2026-12-15T23:42:53.075434+00:00"
+}

@@ -1,0 +1,35 @@
+{
+  "url": "http://localhost:5180/login",
+  "formFactor": "mobile",
+  "fetchTime": "2026-12-16T13:15:39.878Z",
+  "lighthouseVersion": "12.8.2",
+  "scores": {
+    "performance": 100,
+    "accessibility": 100,
+    "best-practices": 100,
+    "seo": 91
+  },
+  "metrics": {
+    "first-contentful-paint": "0.7 s",
+    "largest-contentful-paint": "0.7 s",
+    "total-blocking-time": "0 ms",
+    "cumulative-layout-shift": "0.012",
+    "speed-index": "0.7 s",
+    "interactive": "0.7 s"
+  },
+  "totalByteWeight": 0,
+  "failedAudits": [
+    {
+      "id": "robots-txt",
+      "title": "robots.txt is not valid",
+      "score": 0,
+      "displayValue": "15 errors found"
+    },
+    {
+      "id": "render-blocking-insight",
+      "title": "Render blocking requests",
+      "score": 0,
+      "displayValue": null
+    }
+  ]
+}

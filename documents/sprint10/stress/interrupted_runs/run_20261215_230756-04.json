@@ -1,0 +1,5 @@
+{
+  "label": "20261215_230756-04",
+  "error": "RuntimeError: POST /missions -> 401: {\"detail\":\"Token expired\"}",
+  "ended_utc": "2026-12-16T05:15:43.929002+00:00"
+}

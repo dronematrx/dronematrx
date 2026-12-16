@@ -1,0 +1,54 @@
+{
+  "label": "20261216_153803-01",
+  "drones": 16,
+  "physics": "sih",
+  "altitude_layers": 4,
+  "started_utc": "2026-12-16T10:08:06.280924+00:00",
+  "inject": [
+    {
+      "at_s": 60,
+      "type": "kill",
+      "drone_index": 3
+    },
+    {
+      "at_s": 120,
+      "type": "battery",
+      "drone_index": 9,
+      "params": {
+        "target_pct": 15,
+        "drain_s": 20
+      }
+    }
+  ],
+  "mission_id": "688e7343-5283-4afa-b1c9-2c797cf90b26",
+  "cbba": {
+    "converged": true,
+    "iterations": 23,
+    "task_count": 48,
+    "assigned_count": 48,
+    "unassigned_count": 0
+  },
+  "min_launch_separation_m": 6.0,
+  "session_id": "8471b8c2-2d7e-4ece-afbf-9cd6f389c04e",
+  "preflight": {
+    "AOI_VALID": true,
+    "TASKS_GENERATED": true,
+    "CBBA_ALLOCATION": true,
+    "SIMHOST": true,
+    "PHYSICS": true,
+    "SITL": true,
+    "DRONE_COUNT": true,
+    "PORTS": true,
+    "NATS": true,
+    "TELEMETRY_PIPELINE": true,
+    "WORLD_GENERATED": true,
+    "SPAWN_POSITIONS": true
+  },
+  "planning_s": 2.7,
+  "startup_to_running_s": 177.3,
+  "final_state": "failed",
+  "error": {
+    "stage": "launch",
+    "message": "TransitionBlockedError: Mission is not ready to launch"
+  }
+}

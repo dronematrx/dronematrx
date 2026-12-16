@@ -1,0 +1,1499 @@
+{
+  "runs": [
+    {
+      "label": "20261216_154342-01",
+      "drones": 16,
+      "physics": "sih",
+      "altitude_layers": 4,
+      "started_utc": "2026-12-16T10:13:44.863219+00:00",
+      "inject": [
+        {
+          "at_s": 60,
+          "type": "kill",
+          "drone_index": 3
+        },
+        {
+          "at_s": 120,
+          "type": "battery",
+          "drone_index": 9,
+          "params": {
+            "target_pct": 15,
+            "drain_s": 20
+          }
+        }
+      ],
+      "mission_id": "da690960-2c27-432b-a326-a6155db01137",
+      "cbba": {
+        "converged": true,
+        "iterations": 23,
+        "task_count": 48,
+        "assigned_count": 48,
+        "unassigned_count": 0
+      },
+      "min_launch_separation_m": 6.0,
+      "session_id": "aac842e1-196c-45db-86f3-3863f6cbcd22",
+      "preflight": {
+        "AOI_VALID": true,
+        "TASKS_GENERATED": true,
+        "CBBA_ALLOCATION": true,
+        "SIMHOST": true,
+        "PHYSICS": true,
+        "SITL": true,
+        "DRONE_COUNT": true,
+        "PORTS": true,
+        "NATS": true,
+        "TELEMETRY_PIPELINE": true,
+        "WORLD_GENERATED": true,
+        "SPAWN_POSITIONS": true
+      },
+      "planning_s": 2.4,
+      "startup_to_running_s": 177.3,
+      "instances_running": 16,
+      "run_s": 427.0,
+      "final_state": "completed",
+      "event_counts": {
+        "session_created": 1,
+        "world_generated": 1,
+        "preflight": 1,
+        "starting": 1,
+        "sitl_ready": 1,
+        "mission_uploaded": 3,
+        "running": 1,
+        "task_completed": 48,
+        "failure_injected": 2,
+        "process_crashed": 1,
+        "drone_unavailable": 1,
+        "tasks_reallocated": 2,
+        "drone_mission_complete": 15,
+        "battery_low": 2,
+        "mission_completed": 1,
+        "report_generated": 1
+      },
+      "failure_events": [
+        {
+          "event_type": "failure_injected",
+          "created_at": "2026-12-16T10:17:46.356126+00:00",
+          "response": "kill injected",
+          "outcome": null
+        },
+        {
+          "event_type": "process_crashed",
+          "created_at": "2026-12-16T10:17:46.704104+00:00",
+          "response": "PX4 SITL process exited (code -9)",
+          "outcome": null
+        },
+        {
+          "event_type": "drone_unavailable",
+          "created_at": "2026-12-16T10:17:46.734736+00:00",
+          "response": "SIM-04 removed from the mission",
+          "outcome": null
+        },
+        {
+          "event_type": "failure_injected",
+          "created_at": "2026-12-16T10:18:45.147212+00:00",
+          "response": "battery injected",
+          "outcome": null
+        }
+      ],
+      "reallocations": [
+        {
+          "uin": "SIM-7cdba8c9-04",
+          "type": "kill",
+          "latency_s": 2.26,
+          "response": "CBBA re-allocated SIM-04's 1 unfinished tasks across 15 drones (28 assignments changed, 0 infeasible)",
+          "outcome": null,
+          "moved_tasks": 28
+        },
+        {
+          "uin": "SIM-7cdba8c9-10",
+          "type": "battery",
+          "latency_s": 17.41,
+          "response": "CBBA re-allocated SIM-10's 3 unfinished tasks across 14 drones (9 assignments changed, 0 infeasible)",
+          "outcome": null,
+          "moved_tasks": 9
+        }
+      ],
+      "tasks": {
+        "total": 48,
+        "assigned": 48,
+        "completed": 48,
+        "failed": 0,
+        "coverage_pct": 100.0,
+        "planned_coverage_pct": 100.0
+      },
+      "telemetry": {
+        "rows": 11909,
+        "rate_hz_per_drone": {
+          "fe09340d-103e-4214-a65a-f22ed27ac6d1": 1.856,
+          "ef5e51a8-93d1-4b2a-8624-b25b21000886": 1.856,
+          "0f024622-a6f1-48ca-b540-625db2edf468": 1.856,
+          "6f24542e-f646-4297-9e4a-3e7a88211070": 1.683,
+          "f746dd99-a0d5-4c51-bf31-f0fe0366cb3d": 1.856,
+          "4570c9ac-1f51-4ba8-b96b-c8a702a8a473": 1.856,
+          "9ef21aa5-9d1d-487e-bc4a-a6aeab5392f1": 1.857,
+          "8f9ccdaa-a875-4c93-a285-3f9ee06b0dfd": 1.857,
+          "9c9a6552-e953-46f1-83be-e0efccd801ca": 1.857,
+          "6abe0e67-716e-465b-9371-443dc83cd901": 1.857,
+          "1cca605c-7aa7-4bb7-917a-5a5556826b43": 1.857,
+          "d5e27a67-4390-4446-a76f-e4ac8c68ad5b": 1.857,
+          "ad91aa59-16f8-48e3-8da6-8c12fdbd1984": 1.857,
+          "a10d93e5-26c0-45f6-8395-efa15e02c7ea": 1.857,
+          "5d9cec64-e243-4eda-ba38-0b6e71b0617f": 1.857,
+          "7bd88139-2146-458e-9c23-4ab89f68f421": 1.857
+        },
+        "min_rate_hz": 1.683,
+        "min_separation_m": 1.72,
+        "min_separation_at": "2026-12-16T10:17:50+00:00",
+        "airborne_seconds_sampled": 405
+      },
+      "leftover_px4_processes_after_stop": 0,
+      "ended_utc": "2026-12-16T10:23:56.706226+00:00"
+    },
+    {
+      "label": "20261216_154342-02",
+      "drones": 16,
+      "physics": "sih",
+      "altitude_layers": 4,
+      "started_utc": "2026-12-16T10:24:06.711904+00:00",
+      "inject": [
+        {
+          "at_s": 60,
+          "type": "kill",
+          "drone_index": 3
+        },
+        {
+          "at_s": 120,
+          "type": "battery",
+          "drone_index": 9,
+          "params": {
+            "target_pct": 15,
+            "drain_s": 20
+          }
+        }
+      ],
+      "mission_id": "21aadc8f-1f1d-4d02-ae4f-023191d79499",
+      "cbba": {
+        "converged": true,
+        "iterations": 23,
+        "task_count": 48,
+        "assigned_count": 48,
+        "unassigned_count": 0
+      },
+      "min_launch_separation_m": 6.0,
+      "session_id": "b80b0c1d-8adb-4ffd-bf23-769861d2615e",
+      "preflight": {
+        "AOI_VALID": true,
+        "TASKS_GENERATED": true,
+        "CBBA_ALLOCATION": true,
+        "SIMHOST": true,
+        "PHYSICS": true,
+        "SITL": true,
+        "DRONE_COUNT": true,
+        "PORTS": true,
+        "NATS": true,
+        "TELEMETRY_PIPELINE": true,
+        "WORLD_GENERATED": true,
+        "SPAWN_POSITIONS": true
+      },
+      "planning_s": 4.3,
+      "startup_to_running_s": 171.2,
+      "instances_running": 16,
+      "run_s": 436.8,
+      "final_state": "completed",
+      "event_counts": {
+        "session_created": 1,
+        "world_generated": 1,
+        "preflight": 1,
+        "starting": 1,
+        "sitl_ready": 1,
+        "mission_uploaded": 5,
+        "running": 1,
+        "task_completed": 48,
+        "failure_injected": 2,
+        "process_crashed": 1,
+        "drone_unavailable": 1,
+        "tasks_reallocated": 4,
+        "drone_mission_complete": 15,
+        "battery_low": 2,
+        "drone_left_mission": 2,
+        "mission_completed": 1,
+        "report_generated": 1
+      },
+      "failure_events": [
+        {
+          "event_type": "failure_injected",
+          "created_at": "2026-12-16T10:28:04.304733+00:00",
+          "response": "kill injected",
+          "outcome": null
+        },
+        {
+          "event_type": "process_crashed",
+          "created_at": "2026-12-16T10:28:04.674846+00:00",
+          "response": "PX4 SITL process exited (code -9)",
+          "outcome": null
+        },
+        {
+          "event_type": "drone_unavailable",
+          "created_at": "2026-12-16T10:28:04.702400+00:00",
+          "response": "SIM-04 removed from the mission",
+          "outcome": null
+        },
+        {
+          "event_type": "failure_injected",
+          "created_at": "2026-12-16T10:29:03.040657+00:00",
+          "response": "battery injected",
+          "outcome": null
+        }
+      ],
+      "reallocations": [
+        {
+          "uin": "SIM-7cdba8c9-04",
+          "type": "kill",
+          "latency_s": 2.56,
+          "response": "CBBA re-allocated SIM-04's 1 unfinished tasks across 15 drones (18 assignments changed, 0 infeasible)",
+          "outcome": null,
+          "moved_tasks": 18
+        },
+        {
+          "uin": "SIM-7cdba8c9-10",
+          "type": "battery",
+          "latency_s": 17.44,
+          "response": "CBBA re-allocated SIM-10's 3 unfinished tasks across 14 drones (10 assignments changed, 0 infeasible)",
+          "outcome": null,
+          "moved_tasks": 10
+        }
+      ],
+      "tasks": {
+        "total": 48,
+        "assigned": 48,
+        "completed": 48,
+        "failed": 0,
+        "coverage_pct": 100.0,
+        "planned_coverage_pct": 100.0
+      },
+      "telemetry": {
+        "rows": 12195,
+        "rate_hz_per_drone": {
+          "fe09340d-103e-4214-a65a-f22ed27ac6d1": 1.849,
+          "ef5e51a8-93d1-4b2a-8624-b25b21000886": 1.849,
+          "0f024622-a6f1-48ca-b540-625db2edf468": 1.849,
+          "6f24542e-f646-4297-9e4a-3e7a88211070": 1.685,
+          "f746dd99-a0d5-4c51-bf31-f0fe0366cb3d": 1.849,
+          "4570c9ac-1f51-4ba8-b96b-c8a702a8a473": 1.849,
+          "9ef21aa5-9d1d-487e-bc4a-a6aeab5392f1": 1.849,
+          "8f9ccdaa-a875-4c93-a285-3f9ee06b0dfd": 1.849,
+          "9c9a6552-e953-46f1-83be-e0efccd801ca": 1.849,
+          "6abe0e67-716e-465b-9371-443dc83cd901": 1.849,
+          "1cca605c-7aa7-4bb7-917a-5a5556826b43": 1.849,
+          "d5e27a67-4390-4446-a76f-e4ac8c68ad5b": 1.849,
+          "ad91aa59-16f8-48e3-8da6-8c12fdbd1984": 1.849,
+          "a10d93e5-26c0-45f6-8395-efa15e02c7ea": 1.849,
+          "5d9cec64-e243-4eda-ba38-0b6e71b0617f": 1.849,
+          "7bd88139-2146-458e-9c23-4ab89f68f421": 1.849
+        },
+        "min_rate_hz": 1.685,
+        "min_separation_m": 0.89,
+        "min_separation_at": "2026-12-16T10:27:38+00:00",
+        "airborne_seconds_sampled": 421
+      },
+      "leftover_px4_processes_after_stop": 0,
+      "ended_utc": "2026-12-16T10:34:24.148167+00:00"
+    },
+    {
+      "label": "20261216_154342-03",
+      "drones": 16,
+      "physics": "sih",
+      "altitude_layers": 4,
+      "started_utc": "2026-12-16T10:34:34.165930+00:00",
+      "inject": [
+        {
+          "at_s": 60,
+          "type": "kill",
+          "drone_index": 3
+        },
+        {
+          "at_s": 120,
+          "type": "battery",
+          "drone_index": 9,
+          "params": {
+            "target_pct": 15,
+            "drain_s": 20
+          }
+        }
+      ],
+      "mission_id": "583c9db1-baaf-4791-a229-75034458922b",
+      "cbba": {
+        "converged": true,
+        "iterations": 23,
+        "task_count": 48,
+        "assigned_count": 48,
+        "unassigned_count": 0
+      },
+      "min_launch_separation_m": 6.0,
+      "session_id": "063553fc-b50d-46ba-a1ae-a4d52f35def3",
+      "preflight": {
+        "AOI_VALID": true,
+        "TASKS_GENERATED": true,
+        "CBBA_ALLOCATION": true,
+        "SIMHOST": true,
+        "PHYSICS": true,
+        "SITL": true,
+        "DRONE_COUNT": true,
+        "PORTS": true,
+        "NATS": true,
+        "TELEMETRY_PIPELINE": true,
+        "WORLD_GENERATED": true,
+        "SPAWN_POSITIONS": true
+      },
+      "planning_s": 4.6,
+      "startup_to_running_s": 159.0,
+      "instances_running": 16,
+      "run_s": 409.9,
+      "final_state": "completed",
+      "event_counts": {
+        "session_created": 1,
+        "world_generated": 1,
+        "preflight": 1,
+        "starting": 1,
+        "sitl_ready": 1,
+        "mission_uploaded": 3,
+        "running": 1,
+        "task_completed": 48,
+        "failure_injected": 2,
+        "process_crashed": 1,
+        "drone_unavailable": 1,
+        "tasks_reallocated": 2,
+        "drone_mission_complete": 15,
+        "battery_low": 2,
+        "mission_completed": 1,
+        "report_generated": 1
+      },
+      "failure_events": [
+        {
+          "event_type": "failure_injected",
+          "created_at": "2026-12-16T10:38:19.571570+00:00",
+          "response": "kill injected",
+          "outcome": null
+        },
+        {
+          "event_type": "process_crashed",
+          "created_at": "2026-12-16T10:38:20.141029+00:00",
+          "response": "PX4 SITL process exited (code -9)",
+          "outcome": null
+        },
+        {
+          "event_type": "drone_unavailable",
+          "created_at": "2026-12-16T10:38:20.180707+00:00",
+          "response": "SIM-04 removed from the mission",
+          "outcome": null
+        },
+        {
+          "event_type": "failure_injected",
+          "created_at": "2026-12-16T10:39:19.419205+00:00",
+          "response": "battery injected",
+          "outcome": null
+        }
+      ],
+      "reallocations": [
+        {
+          "uin": "SIM-7cdba8c9-04",
+          "type": "kill",
+          "latency_s": 3.09,
+          "response": "CBBA re-allocated SIM-04's 1 unfinished tasks across 15 drones (25 assignments changed, 0 infeasible)",
+          "outcome": null,
+          "moved_tasks": 25
+        },
+        {
+          "uin": "SIM-7cdba8c9-10",
+          "type": "battery",
+          "latency_s": 17.07,
+          "response": "CBBA re-allocated SIM-10's 1 unfinished tasks across 14 drones (13 assignments changed, 0 infeasible)",
+          "outcome": null,
+          "moved_tasks": 13
+        }
+      ],
+      "tasks": {
+        "total": 48,
+        "assigned": 48,
+        "completed": 48,
+        "failed": 0,
+        "coverage_pct": 100.0,
+        "planned_coverage_pct": 100.0
+      },
+      "telemetry": {
+        "rows": 11374,
+        "rate_hz_per_drone": {
+          "fe09340d-103e-4214-a65a-f22ed27ac6d1": 1.837,
+          "ef5e51a8-93d1-4b2a-8624-b25b21000886": 1.837,
+          "0f024622-a6f1-48ca-b540-625db2edf468": 1.837,
+          "6f24542e-f646-4297-9e4a-3e7a88211070": 1.775,
+          "f746dd99-a0d5-4c51-bf31-f0fe0366cb3d": 1.837,
+          "4570c9ac-1f51-4ba8-b96b-c8a702a8a473": 1.837,
+          "9ef21aa5-9d1d-487e-bc4a-a6aeab5392f1": 1.837,
+          "8f9ccdaa-a875-4c93-a285-3f9ee06b0dfd": 1.837,
+          "9c9a6552-e953-46f1-83be-e0efccd801ca": 1.837,
+          "6abe0e67-716e-465b-9371-443dc83cd901": 1.837,
+          "1cca605c-7aa7-4bb7-917a-5a5556826b43": 1.837,
+          "d5e27a67-4390-4446-a76f-e4ac8c68ad5b": 1.837,
+          "ad91aa59-16f8-48e3-8da6-8c12fdbd1984": 1.837,
+          "a10d93e5-26c0-45f6-8395-efa15e02c7ea": 1.837,
+          "5d9cec64-e243-4eda-ba38-0b6e71b0617f": 1.837,
+          "7bd88139-2146-458e-9c23-4ab89f68f421": 1.837
+        },
+        "min_rate_hz": 1.775,
+        "min_separation_m": 2.02,
+        "min_separation_at": "2026-12-16T10:37:57+00:00",
+        "airborne_seconds_sampled": 393
+      },
+      "leftover_px4_processes_after_stop": 0,
+      "ended_utc": "2026-12-16T10:44:12.759655+00:00"
+    },
+    {
+      "label": "20261216_154342-04",
+      "drones": 16,
+      "physics": "sih",
+      "altitude_layers": 4,
+      "started_utc": "2026-12-16T10:44:22.763904+00:00",
+      "inject": [
+        {
+          "at_s": 60,
+          "type": "kill",
+          "drone_index": 3
+        },
+        {
+          "at_s": 120,
+          "type": "battery",
+          "drone_index": 9,
+          "params": {
+            "target_pct": 15,
+            "drain_s": 20
+          }
+        }
+      ],
+      "mission_id": "d42df189-6c9b-4aad-aea8-29ed9aa5725f",
+      "cbba": {
+        "converged": true,
+        "iterations": 23,
+        "task_count": 48,
+        "assigned_count": 48,
+        "unassigned_count": 0
+      },
+      "min_launch_separation_m": 6.0,
+      "session_id": "aba42e2a-b51d-4d1c-ac9c-d6d2cc5ebc6f",
+      "preflight": {
+        "AOI_VALID": true,
+        "TASKS_GENERATED": true,
+        "CBBA_ALLOCATION": true,
+        "SIMHOST": true,
+        "PHYSICS": true,
+        "SITL": true,
+        "DRONE_COUNT": true,
+        "PORTS": true,
+        "NATS": true,
+        "TELEMETRY_PIPELINE": true,
+        "WORLD_GENERATED": true,
+        "SPAWN_POSITIONS": true
+      },
+      "planning_s": 4.4,
+      "startup_to_running_s": 174.3,
+      "instances_running": 16,
+      "run_s": 429.9,
+      "final_state": "completed",
+      "event_counts": {
+        "session_created": 1,
+        "world_generated": 1,
+        "preflight": 1,
+        "starting": 1,
+        "sitl_ready": 1,
+        "mission_uploaded": 3,
+        "running": 1,
+        "task_completed": 48,
+        "failure_injected": 2,
+        "process_crashed": 1,
+        "drone_unavailable": 1,
+        "tasks_reallocated": 2,
+        "drone_mission_complete": 15,
+        "battery_low": 2,
+        "mission_completed": 1,
+        "report_generated": 1
+      },
+      "failure_events": [
+        {
+          "event_type": "failure_injected",
+          "created_at": "2026-12-16T10:48:22.942811+00:00",
+          "response": "kill injected",
+          "outcome": null
+        },
+        {
+          "event_type": "process_crashed",
+          "created_at": "2026-12-16T10:48:23.032753+00:00",
+          "response": "PX4 SITL process exited (code -9)",
+          "outcome": null
+        },
+        {
+          "event_type": "drone_unavailable",
+          "created_at": "2026-12-16T10:48:23.058499+00:00",
+          "response": "SIM-04 removed from the mission",
+          "outcome": null
+        },
+        {
+          "event_type": "failure_injected",
+          "created_at": "2026-12-16T10:49:21.642660+00:00",
+          "response": "battery injected",
+          "outcome": null
+        }
+      ],
+      "reallocations": [
+        {
+          "uin": "SIM-7cdba8c9-04",
+          "type": "kill",
+          "latency_s": 2.31,
+          "response": "CBBA re-allocated SIM-04's 1 unfinished tasks across 15 drones (18 assignments changed, 0 infeasible)",
+          "outcome": null,
+          "moved_tasks": 18
+        },
+        {
+          "uin": "SIM-7cdba8c9-10",
+          "type": "battery",
+          "latency_s": 17.37,
+          "response": "CBBA re-allocated SIM-10's 3 unfinished tasks across 14 drones (9 assignments changed, 0 infeasible)",
+          "outcome": null,
+          "moved_tasks": 9
+        }
+      ],
+      "tasks": {
+        "total": 48,
+        "assigned": 48,
+        "completed": 48,
+        "failed": 0,
+        "coverage_pct": 100.0,
+        "planned_coverage_pct": 100.0
+      },
+      "telemetry": {
+        "rows": 12109,
+        "rate_hz_per_drone": {
+          "fe09340d-103e-4214-a65a-f22ed27ac6d1": 1.868,
+          "ef5e51a8-93d1-4b2a-8624-b25b21000886": 1.868,
+          "0f024622-a6f1-48ca-b540-625db2edf468": 1.868,
+          "6f24542e-f646-4297-9e4a-3e7a88211070": 1.779,
+          "f746dd99-a0d5-4c51-bf31-f0fe0366cb3d": 1.868,
+          "4570c9ac-1f51-4ba8-b96b-c8a702a8a473": 1.868,
+          "9ef21aa5-9d1d-487e-bc4a-a6aeab5392f1": 1.868,
+          "8f9ccdaa-a875-4c93-a285-3f9ee06b0dfd": 1.868,
+          "9c9a6552-e953-46f1-83be-e0efccd801ca": 1.868,
+          "6abe0e67-716e-465b-9371-443dc83cd901": 1.868,
+          "1cca605c-7aa7-4bb7-917a-5a5556826b43": 1.868,
+          "d5e27a67-4390-4446-a76f-e4ac8c68ad5b": 1.868,
+          "ad91aa59-16f8-48e3-8da6-8c12fdbd1984": 1.868,
+          "a10d93e5-26c0-45f6-8395-efa15e02c7ea": 1.868,
+          "5d9cec64-e243-4eda-ba38-0b6e71b0617f": 1.868,
+          "7bd88139-2146-458e-9c23-4ab89f68f421": 1.868
+        },
+        "min_rate_hz": 1.779,
+        "min_separation_m": 0.36,
+        "min_separation_at": "2026-12-16T10:48:00+00:00",
+        "airborne_seconds_sampled": 415
+      },
+      "leftover_px4_processes_after_stop": 0,
+      "ended_utc": "2026-12-16T10:54:36.391485+00:00"
+    },
+    {
+      "label": "20261216_154342-05",
+      "drones": 16,
+      "physics": "sih",
+      "altitude_layers": 4,
+      "started_utc": "2026-12-16T10:54:46.416086+00:00",
+      "inject": [
+        {
+          "at_s": 60,
+          "type": "kill",
+          "drone_index": 3
+        },
+        {
+          "at_s": 120,
+          "type": "battery",
+          "drone_index": 9,
+          "params": {
+            "target_pct": 15,
+            "drain_s": 20
+          }
+        }
+      ],
+      "mission_id": "4af2c73a-642f-4e25-9883-fd9d9963c759",
+      "cbba": {
+        "converged": true,
+        "iterations": 23,
+        "task_count": 48,
+        "assigned_count": 48,
+        "unassigned_count": 0
+      },
+      "min_launch_separation_m": 6.0,
+      "session_id": "37c02981-35ee-4a2e-a7da-505e444f92c5",
+      "preflight": {
+        "AOI_VALID": true,
+        "TASKS_GENERATED": true,
+        "CBBA_ALLOCATION": true,
+        "SIMHOST": true,
+        "PHYSICS": true,
+        "SITL": true,
+        "DRONE_COUNT": true,
+        "PORTS": true,
+        "NATS": true,
+        "TELEMETRY_PIPELINE": true,
+        "WORLD_GENERATED": true,
+        "SPAWN_POSITIONS": true
+      },
+      "planning_s": 4.4,
+      "startup_to_running_s": 156.0,
+      "instances_running": 16,
+      "run_s": 421.5,
+      "final_state": "completed",
+      "event_counts": {
+        "session_created": 1,
+        "world_generated": 1,
+        "preflight": 1,
+        "starting": 1,
+        "sitl_ready": 1,
+        "mission_uploaded": 3,
+        "running": 1,
+        "task_completed": 48,
+        "failure_injected": 2,
+        "process_crashed": 1,
+        "drone_unavailable": 1,
+        "tasks_reallocated": 2,
+        "drone_mission_complete": 15,
+        "battery_low": 2,
+        "mission_completed": 1,
+        "report_generated": 1
+      },
+      "failure_events": [
+        {
+          "event_type": "failure_injected",
+          "created_at": "2026-12-16T10:58:28.445386+00:00",
+          "response": "kill injected",
+          "outcome": null
+        },
+        {
+          "event_type": "process_crashed",
+          "created_at": "2026-12-16T10:58:28.450957+00:00",
+          "response": "PX4 SITL process exited (code -9)",
+          "outcome": null
+        },
+        {
+          "event_type": "drone_unavailable",
+          "created_at": "2026-12-16T10:58:28.499956+00:00",
+          "response": "SIM-04 removed from the mission",
+          "outcome": null
+        },
+        {
+          "event_type": "failure_injected",
+          "created_at": "2026-12-16T10:59:28.303885+00:00",
+          "response": "battery injected",
+          "outcome": null
+        }
+      ],
+      "reallocations": [
+        {
+          "uin": "SIM-7cdba8c9-04",
+          "type": "kill",
+          "latency_s": 2.3,
+          "response": "CBBA re-allocated SIM-04's 1 unfinished tasks across 15 drones (22 assignments changed, 0 infeasible)",
+          "outcome": null,
+          "moved_tasks": 22
+        },
+        {
+          "uin": "SIM-7cdba8c9-10",
+          "type": "battery",
+          "latency_s": 17.06,
+          "response": "CBBA re-allocated SIM-10's 2 unfinished tasks across 14 drones (12 assignments changed, 0 infeasible)",
+          "outcome": null,
+          "moved_tasks": 12
+        }
+      ],
+      "tasks": {
+        "total": 48,
+        "assigned": 48,
+        "completed": 48,
+        "failed": 0,
+        "coverage_pct": 100.0,
+        "planned_coverage_pct": 100.0
+      },
+      "telemetry": {
+        "rows": 12038,
+        "rate_hz_per_drone": {
+          "fe09340d-103e-4214-a65a-f22ed27ac6d1": 1.894,
+          "ef5e51a8-93d1-4b2a-8624-b25b21000886": 1.894,
+          "0f024622-a6f1-48ca-b540-625db2edf468": 1.894,
+          "6f24542e-f646-4297-9e4a-3e7a88211070": 1.823,
+          "f746dd99-a0d5-4c51-bf31-f0fe0366cb3d": 1.894,
+          "4570c9ac-1f51-4ba8-b96b-c8a702a8a473": 1.894,
+          "9ef21aa5-9d1d-487e-bc4a-a6aeab5392f1": 1.894,
+          "8f9ccdaa-a875-4c93-a285-3f9ee06b0dfd": 1.894,
+          "9c9a6552-e953-46f1-83be-e0efccd801ca": 1.894,
+          "6abe0e67-716e-465b-9371-443dc83cd901": 1.894,
+          "1cca605c-7aa7-4bb7-917a-5a5556826b43": 1.894,
+          "d5e27a67-4390-4446-a76f-e4ac8c68ad5b": 1.894,
+          "ad91aa59-16f8-48e3-8da6-8c12fdbd1984": 1.894,
+          "a10d93e5-26c0-45f6-8395-efa15e02c7ea": 1.894,
+          "5d9cec64-e243-4eda-ba38-0b6e71b0617f": 1.894,
+          "7bd88139-2146-458e-9c23-4ab89f68f421": 1.894
+        },
+        "min_rate_hz": 1.823,
+        "min_separation_m": 2.03,
+        "min_separation_at": "2026-12-16T10:57:55+00:00",
+        "airborne_seconds_sampled": 396
+      },
+      "leftover_px4_processes_after_stop": 0,
+      "ended_utc": "2026-12-16T11:04:33.491266+00:00"
+    },
+    {
+      "label": "20261216_154342-06",
+      "drones": 16,
+      "physics": "sih",
+      "altitude_layers": 4,
+      "started_utc": "2026-12-16T11:04:43.507847+00:00",
+      "inject": [
+        {
+          "at_s": 60,
+          "type": "kill",
+          "drone_index": 3
+        },
+        {
+          "at_s": 120,
+          "type": "battery",
+          "drone_index": 9,
+          "params": {
+            "target_pct": 15,
+            "drain_s": 20
+          }
+        }
+      ],
+      "mission_id": "8b2eda9b-5d55-4a7b-854d-7131d55620bb",
+      "cbba": {
+        "converged": true,
+        "iterations": 23,
+        "task_count": 48,
+        "assigned_count": 48,
+        "unassigned_count": 0
+      },
+      "min_launch_separation_m": 6.0,
+      "session_id": "d072d878-1c89-4e92-b1a2-4a23898b3153",
+      "preflight": {
+        "AOI_VALID": true,
+        "TASKS_GENERATED": true,
+        "CBBA_ALLOCATION": true,
+        "SIMHOST": true,
+        "PHYSICS": true,
+        "SITL": true,
+        "DRONE_COUNT": true,
+        "PORTS": true,
+        "NATS": true,
+        "TELEMETRY_PIPELINE": true,
+        "WORLD_GENERATED": true,
+        "SPAWN_POSITIONS": true
+      },
+      "planning_s": 4.4,
+      "startup_to_running_s": 152.7,
+      "instances_running": 16,
+      "run_s": 418.5,
+      "final_state": "completed",
+      "event_counts": {
+        "session_created": 1,
+        "world_generated": 1,
+        "preflight": 1,
+        "starting": 1,
+        "sitl_ready": 1,
+        "mission_uploaded": 4,
+        "running": 1,
+        "task_completed": 48,
+        "process_crashed": 1,
+        "failure_injected": 2,
+        "drone_unavailable": 1,
+        "tasks_reallocated": 3,
+        "drone_mission_complete": 15,
+        "battery_low": 2,
+        "drone_left_mission": 1,
+        "mission_completed": 1,
+        "report_generated": 1
+      },
+      "failure_events": [
+        {
+          "event_type": "process_crashed",
+          "created_at": "2026-12-16T11:08:22.600322+00:00",
+          "response": "PX4 SITL process exited (code -9)",
+          "outcome": null
+        },
+        {
+          "event_type": "failure_injected",
+          "created_at": "2026-12-16T11:08:22.601839+00:00",
+          "response": "kill injected",
+          "outcome": null
+        },
+        {
+          "event_type": "drone_unavailable",
+          "created_at": "2026-12-16T11:08:22.645038+00:00",
+          "response": "SIM-04 removed from the mission",
+          "outcome": null
+        },
+        {
+          "event_type": "failure_injected",
+          "created_at": "2026-12-16T11:09:22.076712+00:00",
+          "response": "battery injected",
+          "outcome": null
+        }
+      ],
+      "reallocations": [
+        {
+          "uin": "SIM-7cdba8c9-04",
+          "type": "kill",
+          "latency_s": 2.33,
+          "response": "CBBA re-allocated SIM-04's 1 unfinished tasks across 15 drones (25 assignments changed, 0 infeasible)",
+          "outcome": null,
+          "moved_tasks": 25
+        },
+        {
+          "uin": "SIM-7cdba8c9-10",
+          "type": "battery",
+          "latency_s": 17.27,
+          "response": "CBBA re-allocated SIM-10's 1 unfinished tasks across 14 drones (12 assignments changed, 0 infeasible)",
+          "outcome": null,
+          "moved_tasks": 12
+        }
+      ],
+      "tasks": {
+        "total": 48,
+        "assigned": 48,
+        "completed": 48,
+        "failed": 0,
+        "coverage_pct": 100.0,
+        "planned_coverage_pct": 100.0
+      },
+      "telemetry": {
+        "rows": 11871,
+        "rate_hz_per_drone": {
+          "fe09340d-103e-4214-a65a-f22ed27ac6d1": 1.885,
+          "ef5e51a8-93d1-4b2a-8624-b25b21000886": 1.885,
+          "0f024622-a6f1-48ca-b540-625db2edf468": 1.885,
+          "6f24542e-f646-4297-9e4a-3e7a88211070": 1.788,
+          "f746dd99-a0d5-4c51-bf31-f0fe0366cb3d": 1.885,
+          "4570c9ac-1f51-4ba8-b96b-c8a702a8a473": 1.885,
+          "9ef21aa5-9d1d-487e-bc4a-a6aeab5392f1": 1.885,
+          "8f9ccdaa-a875-4c93-a285-3f9ee06b0dfd": 1.885,
+          "9c9a6552-e953-46f1-83be-e0efccd801ca": 1.885,
+          "6abe0e67-716e-465b-9371-443dc83cd901": 1.885,
+          "1cca605c-7aa7-4bb7-917a-5a5556826b43": 1.885,
+          "d5e27a67-4390-4446-a76f-e4ac8c68ad5b": 1.885,
+          "ad91aa59-16f8-48e3-8da6-8c12fdbd1984": 1.885,
+          "a10d93e5-26c0-45f6-8395-efa15e02c7ea": 1.885,
+          "5d9cec64-e243-4eda-ba38-0b6e71b0617f": 1.885,
+          "7bd88139-2146-458e-9c23-4ab89f68f421": 1.885
+        },
+        "min_rate_hz": 1.788,
+        "min_separation_m": 0.94,
+        "min_separation_at": "2026-12-16T11:10:19+00:00",
+        "airborne_seconds_sampled": 396
+      },
+      "leftover_px4_processes_after_stop": 0,
+      "ended_utc": "2026-12-16T11:14:24.329375+00:00"
+    },
+    {
+      "label": "20261216_154342-07",
+      "drones": 16,
+      "physics": "sih",
+      "altitude_layers": 4,
+      "started_utc": "2026-12-16T11:14:34.348418+00:00",
+      "inject": [
+        {
+          "at_s": 60,
+          "type": "kill",
+          "drone_index": 3
+        },
+        {
+          "at_s": 120,
+          "type": "battery",
+          "drone_index": 9,
+          "params": {
+            "target_pct": 15,
+            "drain_s": 20
+          }
+        }
+      ],
+      "mission_id": "cef7abc2-213d-4ed1-bdf7-41728dd9bbaa",
+      "cbba": {
+        "converged": true,
+        "iterations": 23,
+        "task_count": 48,
+        "assigned_count": 48,
+        "unassigned_count": 0
+      },
+      "min_launch_separation_m": 6.0,
+      "session_id": "9dc5cba5-e340-4589-8300-f7df17c27795",
+      "preflight": {
+        "AOI_VALID": true,
+        "TASKS_GENERATED": true,
+        "CBBA_ALLOCATION": true,
+        "SIMHOST": true,
+        "PHYSICS": true,
+        "SITL": true,
+        "DRONE_COUNT": true,
+        "PORTS": true,
+        "NATS": true,
+        "TELEMETRY_PIPELINE": true,
+        "WORLD_GENERATED": true,
+        "SPAWN_POSITIONS": true
+      },
+      "planning_s": 4.4,
+      "startup_to_running_s": 152.8,
+      "instances_running": 16,
+      "run_s": 435.5,
+      "final_state": "completed",
+      "event_counts": {
+        "session_created": 1,
+        "world_generated": 1,
+        "preflight": 1,
+        "starting": 1,
+        "sitl_ready": 1,
+        "mission_uploaded": 5,
+        "running": 1,
+        "task_completed": 48,
+        "failure_injected": 2,
+        "process_crashed": 1,
+        "drone_unavailable": 1,
+        "tasks_reallocated": 4,
+        "drone_mission_complete": 15,
+        "battery_low": 2,
+        "drone_left_mission": 2,
+        "mission_completed": 1,
+        "report_generated": 1
+      },
+      "failure_events": [
+        {
+          "event_type": "failure_injected",
+          "created_at": "2026-12-16T11:18:13.155488+00:00",
+          "response": "kill injected",
+          "outcome": null
+        },
+        {
+          "event_type": "process_crashed",
+          "created_at": "2026-12-16T11:18:13.206623+00:00",
+          "response": "PX4 SITL process exited (code -9)",
+          "outcome": null
+        },
+        {
+          "event_type": "drone_unavailable",
+          "created_at": "2026-12-16T11:18:13.238250+00:00",
+          "response": "SIM-04 removed from the mission",
+          "outcome": null
+        },
+        {
+          "event_type": "failure_injected",
+          "created_at": "2026-12-16T11:19:11.801096+00:00",
+          "response": "battery injected",
+          "outcome": null
+        }
+      ],
+      "reallocations": [
+        {
+          "uin": "SIM-7cdba8c9-04",
+          "type": "kill",
+          "latency_s": 2.26,
+          "response": "CBBA re-allocated SIM-04's 1 unfinished tasks across 15 drones (28 assignments changed, 0 infeasible)",
+          "outcome": null,
+          "moved_tasks": 28
+        },
+        {
+          "uin": "SIM-7cdba8c9-10",
+          "type": "battery",
+          "latency_s": 17.17,
+          "response": "CBBA re-allocated SIM-10's 2 unfinished tasks across 14 drones (14 assignments changed, 0 infeasible)",
+          "outcome": null,
+          "moved_tasks": 14
+        }
+      ],
+      "tasks": {
+        "total": 48,
+        "assigned": 48,
+        "completed": 48,
+        "failed": 0,
+        "coverage_pct": 100.0,
+        "planned_coverage_pct": 100.0
+      },
+      "telemetry": {
+        "rows": 12382,
+        "rate_hz_per_drone": {
+          "fe09340d-103e-4214-a65a-f22ed27ac6d1": 1.886,
+          "ef5e51a8-93d1-4b2a-8624-b25b21000886": 1.886,
+          "0f024622-a6f1-48ca-b540-625db2edf468": 1.886,
+          "6f24542e-f646-4297-9e4a-3e7a88211070": 1.819,
+          "f746dd99-a0d5-4c51-bf31-f0fe0366cb3d": 1.886,
+          "4570c9ac-1f51-4ba8-b96b-c8a702a8a473": 1.886,
+          "9ef21aa5-9d1d-487e-bc4a-a6aeab5392f1": 1.886,
+          "8f9ccdaa-a875-4c93-a285-3f9ee06b0dfd": 1.886,
+          "9c9a6552-e953-46f1-83be-e0efccd801ca": 1.886,
+          "6abe0e67-716e-465b-9371-443dc83cd901": 1.886,
+          "1cca605c-7aa7-4bb7-917a-5a5556826b43": 1.886,
+          "d5e27a67-4390-4446-a76f-e4ac8c68ad5b": 1.886,
+          "ad91aa59-16f8-48e3-8da6-8c12fdbd1984": 1.886,
+          "a10d93e5-26c0-45f6-8395-efa15e02c7ea": 1.886,
+          "5d9cec64-e243-4eda-ba38-0b6e71b0617f": 1.886,
+          "7bd88139-2146-458e-9c23-4ab89f68f421": 1.886
+        },
+        "min_rate_hz": 1.819,
+        "min_separation_m": 1.54,
+        "min_separation_at": "2026-12-16T11:17:34+00:00",
+        "airborne_seconds_sampled": 409
+      },
+      "leftover_px4_processes_after_stop": 0,
+      "ended_utc": "2026-12-16T11:24:32.126369+00:00"
+    },
+    {
+      "label": "20261216_154342-08",
+      "drones": 16,
+      "physics": "sih",
+      "altitude_layers": 4,
+      "started_utc": "2026-12-16T11:24:42.144188+00:00",
+      "inject": [
+        {
+          "at_s": 60,
+          "type": "kill",
+          "drone_index": 3
+        },
+        {
+          "at_s": 120,
+          "type": "battery",
+          "drone_index": 9,
+          "params": {
+            "target_pct": 15,
+            "drain_s": 20
+          }
+        }
+      ],
+      "mission_id": "8553e675-6f72-40f6-a649-fb9c638179cd",
+      "cbba": {
+        "converged": true,
+        "iterations": 23,
+        "task_count": 48,
+        "assigned_count": 48,
+        "unassigned_count": 0
+      },
+      "min_launch_separation_m": 6.0,
+      "session_id": "5c38ef5e-c9ef-4750-b33c-b9d28ae67b18",
+      "preflight": {
+        "AOI_VALID": true,
+        "TASKS_GENERATED": true,
+        "CBBA_ALLOCATION": true,
+        "SIMHOST": true,
+        "PHYSICS": true,
+        "SITL": true,
+        "DRONE_COUNT": true,
+        "PORTS": true,
+        "NATS": true,
+        "TELEMETRY_PIPELINE": true,
+        "WORLD_GENERATED": true,
+        "SPAWN_POSITIONS": true
+      },
+      "planning_s": 4.3,
+      "startup_to_running_s": 152.7,
+      "instances_running": 16,
+      "run_s": 423.2,
+      "final_state": "completed",
+      "event_counts": {
+        "session_created": 1,
+        "world_generated": 1,
+        "preflight": 1,
+        "starting": 1,
+        "sitl_ready": 1,
+        "mission_uploaded": 3,
+        "running": 1,
+        "task_completed": 48,
+        "failure_injected": 2,
+        "process_crashed": 1,
+        "drone_unavailable": 1,
+        "tasks_reallocated": 2,
+        "drone_mission_complete": 15,
+        "battery_low": 2,
+        "statustext": 4,
+        "mission_completed": 1,
+        "report_generated": 1
+      },
+      "failure_events": [
+        {
+          "event_type": "failure_injected",
+          "created_at": "2026-12-16T11:28:20.735810+00:00",
+          "response": "kill injected",
+          "outcome": null
+        },
+        {
+          "event_type": "process_crashed",
+          "created_at": "2026-12-16T11:28:20.761982+00:00",
+          "response": "PX4 SITL process exited (code -9)",
+          "outcome": null
+        },
+        {
+          "event_type": "drone_unavailable",
+          "created_at": "2026-12-16T11:28:20.792801+00:00",
+          "response": "SIM-04 removed from the mission",
+          "outcome": null
+        },
+        {
+          "event_type": "failure_injected",
+          "created_at": "2026-12-16T11:29:19.581189+00:00",
+          "response": "battery injected",
+          "outcome": null
+        }
+      ],
+      "reallocations": [
+        {
+          "uin": "SIM-7cdba8c9-04",
+          "type": "kill",
+          "latency_s": 2.15,
+          "response": "CBBA re-allocated SIM-04's 1 unfinished tasks across 15 drones (28 assignments changed, 0 infeasible)",
+          "outcome": null,
+          "moved_tasks": 28
+        },
+        {
+          "uin": "SIM-7cdba8c9-10",
+          "type": "battery",
+          "latency_s": 17.57,
+          "response": "CBBA re-allocated SIM-10's 2 unfinished tasks across 14 drones (15 assignments changed, 0 infeasible)",
+          "outcome": null,
+          "moved_tasks": 15
+        }
+      ],
+      "tasks": {
+        "total": 48,
+        "assigned": 48,
+        "completed": 48,
+        "failed": 0,
+        "coverage_pct": 100.0,
+        "planned_coverage_pct": 100.0
+      },
+      "telemetry": {
+        "rows": 12020,
+        "rate_hz_per_drone": {
+          "fe09340d-103e-4214-a65a-f22ed27ac6d1": 1.874,
+          "ef5e51a8-93d1-4b2a-8624-b25b21000886": 1.874,
+          "0f024622-a6f1-48ca-b540-625db2edf468": 1.874,
+          "6f24542e-f646-4297-9e4a-3e7a88211070": 1.788,
+          "f746dd99-a0d5-4c51-bf31-f0fe0366cb3d": 1.874,
+          "4570c9ac-1f51-4ba8-b96b-c8a702a8a473": 1.874,
+          "9ef21aa5-9d1d-487e-bc4a-a6aeab5392f1": 1.874,
+          "8f9ccdaa-a875-4c93-a285-3f9ee06b0dfd": 1.874,
+          "9c9a6552-e953-46f1-83be-e0efccd801ca": 1.874,
+          "6abe0e67-716e-465b-9371-443dc83cd901": 1.874,
+          "1cca605c-7aa7-4bb7-917a-5a5556826b43": 1.874,
+          "d5e27a67-4390-4446-a76f-e4ac8c68ad5b": 1.874,
+          "ad91aa59-16f8-48e3-8da6-8c12fdbd1984": 1.874,
+          "a10d93e5-26c0-45f6-8395-efa15e02c7ea": 1.874,
+          "5d9cec64-e243-4eda-ba38-0b6e71b0617f": 1.874,
+          "7bd88139-2146-458e-9c23-4ab89f68f421": 1.874
+        },
+        "min_rate_hz": 1.788,
+        "min_separation_m": 3.06,
+        "min_separation_at": "2026-12-16T11:27:44+00:00",
+        "airborne_seconds_sampled": 404
+      },
+      "leftover_px4_processes_after_stop": 0,
+      "ended_utc": "2026-12-16T11:34:30.343883+00:00"
+    },
+    {
+      "label": "20261216_154342-09",
+      "drones": 16,
+      "physics": "sih",
+      "altitude_layers": 4,
+      "started_utc": "2026-12-16T11:34:40.359334+00:00",
+      "inject": [
+        {
+          "at_s": 60,
+          "type": "kill",
+          "drone_index": 3
+        },
+        {
+          "at_s": 120,
+          "type": "battery",
+          "drone_index": 9,
+          "params": {
+            "target_pct": 15,
+            "drain_s": 20
+          }
+        }
+      ],
+      "mission_id": "2895782b-1e80-4dc4-bea2-479c3b26c02a",
+      "cbba": {
+        "converged": true,
+        "iterations": 23,
+        "task_count": 48,
+        "assigned_count": 48,
+        "unassigned_count": 0
+      },
+      "min_launch_separation_m": 6.0,
+      "session_id": "22a99a7f-3efb-4165-93f8-2b3338b428b4",
+      "preflight": {
+        "AOI_VALID": true,
+        "TASKS_GENERATED": true,
+        "CBBA_ALLOCATION": true,
+        "SIMHOST": true,
+        "PHYSICS": true,
+        "SITL": true,
+        "DRONE_COUNT": true,
+        "PORTS": true,
+        "NATS": true,
+        "TELEMETRY_PIPELINE": true,
+        "WORLD_GENERATED": true,
+        "SPAWN_POSITIONS": true
+      },
+      "planning_s": 4.3,
+      "startup_to_running_s": 152.6,
+      "instances_running": 16,
+      "run_s": 441.6,
+      "final_state": "completed",
+      "event_counts": {
+        "session_created": 1,
+        "world_generated": 1,
+        "preflight": 1,
+        "starting": 1,
+        "sitl_ready": 1,
+        "mission_uploaded": 3,
+        "running": 1,
+        "task_completed": 48,
+        "failure_injected": 2,
+        "process_crashed": 1,
+        "drone_unavailable": 1,
+        "tasks_reallocated": 2,
+        "drone_mission_complete": 15,
+        "battery_low": 2,
+        "statustext": 2,
+        "mission_completed": 1
+      },
+      "failure_events": [
+        {
+          "event_type": "failure_injected",
+          "created_at": "2026-12-16T11:38:18.873017+00:00",
+          "response": "kill injected",
+          "outcome": null
+        },
+        {
+          "event_type": "process_crashed",
+          "created_at": "2026-12-16T11:38:19.054437+00:00",
+          "response": "PX4 SITL process exited (code -9)",
+          "outcome": null
+        },
+        {
+          "event_type": "drone_unavailable",
+          "created_at": "2026-12-16T11:38:19.086001+00:00",
+          "response": "SIM-04 removed from the mission",
+          "outcome": null
+        },
+        {
+          "event_type": "failure_injected",
+          "created_at": "2026-12-16T11:39:17.424646+00:00",
+          "response": "battery injected",
+          "outcome": null
+        }
+      ],
+      "reallocations": [
+        {
+          "uin": "SIM-7cdba8c9-04",
+          "type": "kill",
+          "latency_s": 2.41,
+          "response": "CBBA re-allocated SIM-04's 1 unfinished tasks across 15 drones (27 assignments changed, 0 infeasible)",
+          "outcome": null,
+          "moved_tasks": 27
+        },
+        {
+          "uin": "SIM-7cdba8c9-10",
+          "type": "battery",
+          "latency_s": 17.58,
+          "response": "CBBA re-allocated SIM-10's 2 unfinished tasks across 14 drones (16 assignments changed, 0 infeasible)",
+          "outcome": null,
+          "moved_tasks": 16
+        }
+      ],
+      "tasks": {
+        "total": 48,
+        "assigned": 48,
+        "completed": 48,
+        "failed": 0,
+        "coverage_pct": 100.0,
+        "planned_coverage_pct": 100.0
+      },
+      "telemetry": {
+        "rows": 12604,
+        "rate_hz_per_drone": {
+          "fe09340d-103e-4214-a65a-f22ed27ac6d1": 1.886,
+          "ef5e51a8-93d1-4b2a-8624-b25b21000886": 1.886,
+          "0f024622-a6f1-48ca-b540-625db2edf468": 1.886,
+          "6f24542e-f646-4297-9e4a-3e7a88211070": 1.765,
+          "f746dd99-a0d5-4c51-bf31-f0fe0366cb3d": 1.886,
+          "4570c9ac-1f51-4ba8-b96b-c8a702a8a473": 1.886,
+          "9ef21aa5-9d1d-487e-bc4a-a6aeab5392f1": 1.886,
+          "8f9ccdaa-a875-4c93-a285-3f9ee06b0dfd": 1.886,
+          "9c9a6552-e953-46f1-83be-e0efccd801ca": 1.886,
+          "6abe0e67-716e-465b-9371-443dc83cd901": 1.886,
+          "1cca605c-7aa7-4bb7-917a-5a5556826b43": 1.886,
+          "d5e27a67-4390-4446-a76f-e4ac8c68ad5b": 1.886,
+          "ad91aa59-16f8-48e3-8da6-8c12fdbd1984": 1.886,
+          "a10d93e5-26c0-45f6-8395-efa15e02c7ea": 1.886,
+          "5d9cec64-e243-4eda-ba38-0b6e71b0617f": 1.886,
+          "7bd88139-2146-458e-9c23-4ab89f68f421": 1.886
+        },
+        "min_rate_hz": 1.765,
+        "min_separation_m": 2.37,
+        "min_separation_at": "2026-12-16T11:37:38+00:00",
+        "airborne_seconds_sampled": 423
+      },
+      "leftover_px4_processes_after_stop": 0,
+      "ended_utc": "2026-12-16T11:44:46.045339+00:00"
+    },
+    {
+      "label": "20261216_154342-10",
+      "drones": 16,
+      "physics": "sih",
+      "altitude_layers": 4,
+      "started_utc": "2026-12-16T11:44:56.059769+00:00",
+      "inject": [
+        {
+          "at_s": 60,
+          "type": "kill",
+          "drone_index": 3
+        },
+        {
+          "at_s": 120,
+          "type": "battery",
+          "drone_index": 9,
+          "params": {
+            "target_pct": 15,
+            "drain_s": 20
+          }
+        }
+      ],
+      "mission_id": "a08a98df-22e9-4ace-b06d-c9e6c3644000",
+      "cbba": {
+        "converged": true,
+        "iterations": 23,
+        "task_count": 48,
+        "assigned_count": 48,
+        "unassigned_count": 0
+      },
+      "min_launch_separation_m": 6.0,
+      "session_id": "edc0a182-7935-4f8c-b20a-f270e371e192",
+      "preflight": {
+        "AOI_VALID": true,
+        "TASKS_GENERATED": true,
+        "CBBA_ALLOCATION": true,
+        "SIMHOST": true,
+        "PHYSICS": true,
+        "SITL": true,
+        "DRONE_COUNT": true,
+        "PORTS": true,
+        "NATS": true,
+        "TELEMETRY_PIPELINE": true,
+        "WORLD_GENERATED": true,
+        "SPAWN_POSITIONS": true
+      },
+      "planning_s": 4.4,
+      "startup_to_running_s": 149.8,
+      "instances_running": 16,
+      "run_s": 388.1,
+      "final_state": "completed",
+      "event_counts": {
+        "session_created": 1,
+        "world_generated": 1,
+        "preflight": 1,
+        "starting": 1,
+        "sitl_ready": 1,
+        "mission_uploaded": 3,
+        "running": 1,
+        "task_completed": 48,
+        "failure_injected": 2,
+        "process_crashed": 1,
+        "drone_unavailable": 1,
+        "tasks_reallocated": 2,
+        "drone_mission_complete": 15,
+        "battery_low": 2,
+        "mission_completed": 1,
+        "report_generated": 1
+      },
+      "failure_events": [
+        {
+          "event_type": "failure_injected",
+          "created_at": "2026-12-16T11:48:32.190628+00:00",
+          "response": "kill injected",
+          "outcome": null
+        },
+        {
+          "event_type": "process_crashed",
+          "created_at": "2026-12-16T11:48:32.213824+00:00",
+          "response": "PX4 SITL process exited (code -9)",
+          "outcome": null
+        },
+        {
+          "event_type": "drone_unavailable",
+          "created_at": "2026-12-16T11:48:32.243326+00:00",
+          "response": "SIM-04 removed from the mission",
+          "outcome": null
+        },
+        {
+          "event_type": "failure_injected",
+          "created_at": "2026-12-16T11:49:32.155737+00:00",
+          "response": "battery injected",
+          "outcome": null
+        }
+      ],
+      "reallocations": [
+        {
+          "uin": "SIM-7cdba8c9-04",
+          "type": "kill",
+          "latency_s": 2.42,
+          "response": "CBBA re-allocated SIM-04's 1 unfinished tasks across 15 drones (22 assignments changed, 0 infeasible)",
+          "outcome": null,
+          "moved_tasks": 22
+        },
+        {
+          "uin": "SIM-7cdba8c9-10",
+          "type": "battery",
+          "latency_s": 16.81,
+          "response": "CBBA re-allocated SIM-10's 1 unfinished tasks across 14 drones (13 assignments changed, 0 infeasible)",
+          "outcome": null,
+          "moved_tasks": 13
+        }
+      ],
+      "tasks": {
+        "total": 48,
+        "assigned": 48,
+        "completed": 48,
+        "failed": 0,
+        "coverage_pct": 100.0,
+        "planned_coverage_pct": 100.0
+      },
+      "telemetry": {
+        "rows": 11093,
+        "rate_hz_per_drone": {
+          "fe09340d-103e-4214-a65a-f22ed27ac6d1": 1.892,
+          "ef5e51a8-93d1-4b2a-8624-b25b21000886": 1.892,
+          "0f024622-a6f1-48ca-b540-625db2edf468": 1.892,
+          "6f24542e-f646-4297-9e4a-3e7a88211070": 1.833,
+          "f746dd99-a0d5-4c51-bf31-f0fe0366cb3d": 1.892,
+          "4570c9ac-1f51-4ba8-b96b-c8a702a8a473": 1.892,
+          "9ef21aa5-9d1d-487e-bc4a-a6aeab5392f1": 1.892,
+          "8f9ccdaa-a875-4c93-a285-3f9ee06b0dfd": 1.892,
+          "9c9a6552-e953-46f1-83be-e0efccd801ca": 1.892,
+          "6abe0e67-716e-465b-9371-443dc83cd901": 1.892,
+          "1cca605c-7aa7-4bb7-917a-5a5556826b43": 1.892,
+          "d5e27a67-4390-4446-a76f-e4ac8c68ad5b": 1.892,
+          "ad91aa59-16f8-48e3-8da6-8c12fdbd1984": 1.892,
+          "a10d93e5-26c0-45f6-8395-efa15e02c7ea": 1.892,
+          "5d9cec64-e243-4eda-ba38-0b6e71b0617f": 1.892,
+          "7bd88139-2146-458e-9c23-4ab89f68f421": 1.892
+        },
+        "min_rate_hz": 1.833,
+        "min_separation_m": 1.18,
+        "min_separation_at": "2026-12-16T11:51:20+00:00",
+        "airborne_seconds_sampled": 369
+      },
+      "leftover_px4_processes_after_stop": 0,
+      "ended_utc": "2026-12-16T11:54:03.523723+00:00"
+    }
+  ],
+  "wall_minutes": 100.5
+}

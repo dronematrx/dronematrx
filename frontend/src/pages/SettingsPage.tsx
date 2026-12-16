@@ -15,6 +15,11 @@ import { useSearchParams } from 'react-router-dom'
 import { SettingsTabs } from '../components/settings/SettingsTabs'
 import { ModelManagement } from '../components/settings/ModelManagement'
 import { RecoverySettings } from '../components/settings/RecoverySettings'
+import { OrganizationSettings } from '../components/settings/OrganizationSettings'
+import { UsersSettings } from '../components/settings/UsersSettings'
+import { PluginsSettings } from '../components/settings/PluginsSettings'
+import { HealthSettings } from '../components/settings/HealthSettings'
+import { AuditSettings } from '../components/settings/AuditSettings'
 
 const TYPES: GeofenceType[] = ['inclusion', 'exclusion', 'nfz']
 
@@ -29,10 +34,15 @@ function download(filename: string, content: string, mime: string) {
 
 export function SettingsPage() {
   const [params] = useSearchParams()
-  const tab = params.get('tab') ?? 'geofences'
+  const tab = params.get('tab') ?? 'organization'
   if (tab === 'models') return <ModelManagement />
   if (tab === 'recovery') return <RecoverySettings />
-  return <GeofenceSettings />
+  if (tab === 'users') return <UsersSettings />
+  if (tab === 'plugins') return <PluginsSettings />
+  if (tab === 'health') return <HealthSettings />
+  if (tab === 'audit') return <AuditSettings />
+  if (tab === 'geofences') return <GeofenceSettings />
+  return <OrganizationSettings />
 }
 
 function GeofenceSettings() {

@@ -58,6 +58,11 @@ class SessionCreate(BaseModel):
     allow_fallback: bool = True
     auto_reallocate: bool = True
     seed: int = Field(42, ge=0, le=1_000_000)
+    # Sprint 10.2: PX4 SIH (no Gazebo) for large-fleet stress runs; real time only.
+    physics: Literal["gazebo", "sih"] = "gazebo"
+    # Sprint 10.2: spread the fleet over N cruise altitudes 10 m apart (1 = everyone at the
+    # planned altitude). ORCA does not steer PX4-flown simulation drones.
+    altitude_layers: int = Field(1, ge=1, le=8)
 
 
 class SpeedIn(BaseModel):
@@ -157,6 +162,8 @@ def stage_fleet(mission_id: uuid.UUID, body: StageIn, request: Request, user: Us
 
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_session(body: SessionCreate, request: Request, user: User = Depends(require_mission_write), db: Session = Depends(get_db)) -> dict:
+    from app.services import plugins
+    plugins.require_enabled(db, user.organization_id, "px4_sim")
     mission = _mission(db, body.mission_id, user)
     sess = SimulationService(db).create_session(mission, user, body.model_dump(mode="json"))
     _audit(db, user, "simulation_created", sess, request, mission_id=str(mission.id))

@@ -1,0 +1,65 @@
+{
+  "url": "http://localhost:5180/",
+  "formFactor": "mobile",
+  "fetchTime": "2026-12-16T13:15:25.722Z",
+  "lighthouseVersion": "12.8.2",
+  "scores": {
+    "performance": 98,
+    "accessibility": 100,
+    "best-practices": 100,
+    "seo": 92
+  },
+  "metrics": {
+    "first-contentful-paint": "0.6 s",
+    "largest-contentful-paint": "0.9 s",
+    "total-blocking-time": "160 ms",
+    "cumulative-layout-shift": "0.036",
+    "speed-index": "0.6 s",
+    "interactive": "1.0 s"
+  },
+  "totalByteWeight": 254,
+  "failedAudits": [
+    {
+      "id": "max-potential-fid",
+      "title": "Max Potential First Input Delay",
+      "score": 0.65,
+      "displayValue": "200 ms"
+    },
+    {
+      "id": "unsized-images",
+      "title": "Image elements do not have explicit `width` and `height`",
+      "score": 0.5,
+      "displayValue": null
+    },
+    {
+      "id": "prioritize-lcp-image",
+      "title": "Preload Largest Contentful Paint image",
+      "score": 0,
+      "displayValue": "Est savings of 180 ms"
+    },
+    {
+      "id": "robots-txt",
+      "title": "robots.txt is not valid",
+      "score": 0,
+      "displayValue": "15 errors found"
+    },
+    {
+      "id": "lcp-discovery-insight",
+      "title": "LCP request discovery",
+      "score": 0,
+      "displayValue": null
+    },
+    {
+      "id": "network-dependency-tree-insight",
+      "title": "Network dependency tree",
+      "score": 0,
+      "displayValue": null
+    },
+    {
+      "id": "render-blocking-insight",
+      "title": "Render blocking requests",
+      "score": 0,
+      "displayValue": "Est savings of 150 ms"
+    }
+  ]
+}

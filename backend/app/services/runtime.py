@@ -73,8 +73,8 @@ class FleetRuntime:
         # Two connections on purpose: drone-side publishing and orchestrator-side
         # consuming. Sharing one socket interleaves push deliveries/acks with
         # publish request/reply (measured: 18 ms vs 1.7 ms publish RTT).
-        self.bus = DroneBus(*bus_args)
-        self.consumer_bus = DroneBus(*bus_args)
+        self.bus = DroneBus(*bus_args, consumer_tag=settings.NATS_CONSUMER_TAG)
+        self.consumer_bus = DroneBus(*bus_args, consumer_tag=settings.NATS_CONSUMER_TAG)
         self.comms = CommunicationManager()
         self.comms.bus = self.bus
         self.store = TelemetryStore(session_factory)
@@ -205,7 +205,9 @@ class FleetRuntime:
         if event["kind"] in ("fallback", "recovery", "threshold_breach", "all_links_lost") and self.nats_ok:
             await self._send(event["drone_id"], event["uin"], "alert", {"type": "comms", **event})
         if event["kind"] in ("fallback", "recovery", "all_links_lost"):
-            await self.connections.broadcast_json({"type": "comms_event", "data": event})
+            org = self.telemetry_manager.org_index.org_of(event.get("drone_id"))
+            if org is not None:
+                await self.connections.broadcast_json({"type": "comms_event", "data": event}, organization_id=org)
 
     async def reset_fleet(self, organization_id: Any) -> dict[str, Any]:
         """Reset the simulated fleet to its seeded state (deterministic demos/tests)."""
@@ -288,7 +290,9 @@ class FleetRuntime:
             elif msg.kind == "alert":
                 alert = {**msg.payload, "uin": msg.uin, "link": msg.link, "stream_seq": msg.stream_seq}
                 self.alerts.append(alert)
-                await self.connections.broadcast_json({"type": "drone_alert", "data": alert})
+                org = self.telemetry_manager.org_index.org_of(msg.payload.get("drone_id") or getattr(msg, "drone_id", None))
+                if org is not None:
+                    await self.connections.broadcast_json({"type": "drone_alert", "data": alert}, organization_id=org)
         finally:
             await msg.ack()
 
@@ -325,8 +329,12 @@ class FleetRuntime:
             await asyncio.sleep(0.2)
             if self.connections.active_count == 0:
                 continue
-            await self.connections.broadcast_json({"type": "orca", "data": self.orca_view()})
-            await self.connections.broadcast_json({"type": "comms", "data": self.comms.snapshot()})
+            from app.websocket.fanout import filter_for_org
+            orca, comms = self.orca_view(), self.comms.snapshot()
+            idx = self.telemetry_manager.org_index
+            for org in self.connections.organizations():  # per tenant: only its own drones
+                await self.connections.broadcast_json({"type": "orca", "data": filter_for_org(orca, org, idx)}, organization_id=org)
+                await self.connections.broadcast_json({"type": "comms", "data": filter_for_org(comms, org, idx)}, organization_id=org)
 
     async def _retention_loop(self) -> None:
         while True:

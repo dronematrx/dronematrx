@@ -81,8 +81,26 @@ export const useDroneStore = create<DroneState>((set, get) => ({
 
   connectTelemetry: () => {
     if (get().telemetryConnected) return
+    // Coalesce: telemetry arrives in batches (16 drones x 10 Hz); apply everything that
+    // arrived since the last frame in ONE store update instead of one re-render per sample.
+    const pending = new Map<string, TelemetryUpdate>()
+    let scheduled = false
+    const flush = () => {
+      scheduled = false
+      if (pending.size === 0) return
+      let drones = get().drones
+      for (const u of pending.values()) drones = applyTelemetry(drones, u)
+      pending.clear()
+      set({ drones })
+    }
     telemetryProvider.connect((update) => {
-      set({ drones: applyTelemetry(get().drones, update) })
+      const prev = pending.get(update.drone_id)
+      if (!prev || prev.timestamp <= update.timestamp) pending.set(update.drone_id, update)
+      if (!scheduled) {
+        scheduled = true
+        if (typeof requestAnimationFrame === 'function' && document.visibilityState === 'visible') requestAnimationFrame(flush)
+        else window.setTimeout(flush, 100)
+      }
     })
     set({ telemetryConnected: true })
   },

@@ -22,7 +22,7 @@ class AuthService:
         return user
 
     def issue_tokens(self, user: User) -> tuple[str, str]:
-        claims = {"role": user.role, "org_id": str(user.organization_id)}
+        claims = {"role": user.role, "org_id": str(user.organization_id), "tv": user.token_version or 0}
         access_token = create_access_token(str(user.id), claims)
         refresh_token = create_refresh_token(str(user.id))
         return access_token, refresh_token

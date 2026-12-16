@@ -25,7 +25,7 @@ export function ReportsPage() {
               <AoiThumbnail mission={m} />
               <div style={{ minWidth: 0 }}>
                 <strong>{m.name}</strong>
-                <div className="dm-mono" style={{ fontSize: '.72rem', opacity: 0.7 }}>
+                <div className="dm-mono" style={{ fontSize: '.72rem', opacity: 0.85 }}>
                   {m.execution_mode === 'simulation' ? 'SIMULATION' : 'LIVE'} · {new Date(m.created_at).toLocaleDateString()}
                 </div>
               </div>

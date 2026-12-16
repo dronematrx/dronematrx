@@ -68,7 +68,11 @@ def ensure_sim_fleet(db: Session, org: Organization) -> list[Drone]:
         created = True
     if created:
         db.commit()
-    return sorted(existing.values(), key=lambda d: d.name)
+    # The provisioned SIM-NN fleet first: other simulated drones in the organization (e.g.
+    # seeded test drones such as "E2E-SIM-01", which sort before "SIM-01") must not take
+    # the slots of a 16-drone session. Found in the Sprint 10 stress runs.
+    own = {f"SIM-{n:02d}" for n in range(1, SIM_FLEET_SIZE + 1)}
+    return sorted(existing.values(), key=lambda d: (d.name not in own, d.name))
 
 
 def launch_positions(aoi: dict, count: int, blocked: list[Polygon] | None = None) -> list[tuple[float, float]]:

@@ -40,6 +40,35 @@ class SitlError(Exception):
     pass
 
 
+def patched_etc(px4_build: Path, dest: Path = Path("/tmp/dm_px4_etc")) -> Path:
+    """PX4 start-up scripts for fleets above 10 instances (Sprint 10.2, SIH sessions).
+
+    Stock px4-rc.mavlink (v1.15) sends the API link of every instance above 9 to one
+    shared port (14549), and every GCS link to 14550, which is instance 10's API port
+    here. The copy keeps 14540 + i for every instance and points the (unused) GCS links
+    at 18670 + i instead. Gazebo sessions keep the stock scripts.
+    """
+    import shutil
+
+    marker = dest / ".dm_patched"
+    if marker.exists():
+        return dest
+    if dest.exists():
+        shutil.rmtree(dest)
+    shutil.copytree(px4_build / "etc", dest, symlinks=True)
+    rc = dest / "init.d-posix" / "px4-rc.mavlink"
+    text = rc.read_text()
+    shared = '[ "$px4_instance" -gt 9 ] && udp_offboard_port_remote=14549'
+    gcs = "mavlink start -x -u $udp_gcs_port_local -r 4000000 -f\n"
+    if shared not in text or gcs not in text:
+        raise SitlError("px4-rc.mavlink layout changed; cannot patch MAVLink ports for >10 instances")
+    text = text.replace(shared, "# (Drone MatrX) per-instance API port for every instance: 14540 + i")
+    text = text.replace(gcs, "mavlink start -x -u $udp_gcs_port_local -r 4000000 -f -o $((18670+px4_instance))\n", 1)
+    rc.write_text(text)
+    marker.write_text("patched\n")
+    return dest
+
+
 @dataclass
 class SitlInstance:
     session_id: str
@@ -146,6 +175,7 @@ class SitlProcessManager:
         workdir_root: Path,
         model: str = "gz_x500",
         extra_env: dict | None = None,
+        etc_dir: Path | None = None,
     ) -> SitlInstance:
         key = (session_id, index)
         with self._lock:
@@ -172,7 +202,7 @@ class SitlProcessManager:
             inst.env_overrides = {k: v for k, v in env.items() if k.startswith(("PX4_", "DM_"))}
             # stdbuf: line-buffered PX4 output, so px4.log is complete even if
             # the process is killed during start-up.
-            cmd = ["stdbuf", "-oL", "-eL", str(self.px4_build / "bin" / "px4"), "-i", str(index), "-d", "-w", str(workdir), str(self.px4_build / "etc")]
+            cmd = ["stdbuf", "-oL", "-eL", str(self.px4_build / "bin" / "px4"), "-i", str(index), "-d", "-w", str(workdir), str(etc_dir or (self.px4_build / "etc"))]
             inst.process = self._launch(cmd, env, workdir, inst.log_path)
             inst.state = "starting"
             inst.started_at = time.time()

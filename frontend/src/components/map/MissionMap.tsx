@@ -2,9 +2,17 @@ import { useEffect, type ReactNode } from 'react'
 import type { LatLngBoundsExpression, LatLngTuple, Map as LeafletMap } from 'leaflet'
 import { HQ_CENTER } from '../../lib/mapGeometry'
 import { MapContainer, TileLayer, useMap } from 'react-leaflet'
+import { useTileConfig } from '../../lib/tileConfig'
 import type { Drone } from '../../api/types'
 import { DroneMarker } from './DroneMarker'
 import { InstrumentRail } from './InstrumentRail'
+
+/** Base map from the organization's map_tiles plugin (OSM fallback). */
+function ConfiguredTiles() {
+  const { tile_url, attribution, load } = useTileConfig()
+  useEffect(() => load(), [load])
+  return <TileLayer key={tile_url} attribution={attribution} url={tile_url} />
+}
 
 /** Leaflet snapshots container size at init and won't notice later layout
  * settling (fonts, flex resolution) unless nudged. */
@@ -74,7 +82,7 @@ export function MissionMap({ children, drones = [], showDrones = true, onDroneSe
         </defs>
       </svg>
       <MapContainer center={center} zoom={zoom} style={{ height: '100%', width: '100%' }} zoomControl={false}>
-        <TileLayer attribution="&copy; OpenStreetMap contributors" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+        <ConfiguredTiles />
         {children}
         {showDrones && drones.map((d) => <DroneMarker key={d.id} drone={d} onSelect={onDroneSelect ?? (() => undefined)} />)}
         <InstrumentRail />

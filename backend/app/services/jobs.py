@@ -53,5 +53,19 @@ class JobRunner:
     def running(self, job_id: str) -> bool:
         return job_id in self._futures
 
+    def probe(self, timeout_s: float = 2.0) -> dict:
+        """Liveness: a no-op must get a worker within `timeout_s` (a wedged or
+        saturated pool fails this even though the pool object exists)."""
+        import time as _t
+        t0 = _t.perf_counter()
+        f = self.pool.submit(lambda: None)
+        try:
+            f.result(timeout=timeout_s)
+            ok = True
+        except Exception:  # noqa: BLE001 - timeout or shut-down pool
+            ok = False
+        return {"ok": ok, "latency_ms": round((_t.perf_counter() - t0) * 1000, 2), "active_jobs": len(self._futures),
+                "workers": self.pool._max_workers}  # noqa: SLF001
+
 
 runner = JobRunner()

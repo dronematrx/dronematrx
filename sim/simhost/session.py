@@ -22,7 +22,8 @@ from pathlib import Path
 from simhost.bridge import BridgeError, DroneLink, LinkEmulator
 from enu import EnuFrame
 from simhost.gazebo import GazeboError, GazeboWorld
-from simhost.sitl_manager import SitlProcessManager
+from simhost.sih import SIH_MODEL, SihWorld, sih_env
+from simhost.sitl_manager import SitlProcessManager, patched_etc
 from simhost.detector import Detector
 from simhost.video import SitlCameraSource
 
@@ -68,6 +69,9 @@ class SessionSpec:
     # and bind. Instances publish nothing until bound to a drone record.
     bench: bool = False
     camera: bool = False
+    # Sprint 10.2: "gazebo" (shared world, ground truth, obstacles, cameras) or
+    # "sih" (PX4 Simulation-In-Hardware per instance, no Gazebo; for fleet stress).
+    physics: str = "gazebo"
 
 
 class SimSession:
@@ -76,7 +80,7 @@ class SimSession:
         self.manager = manager
         self.workdir = Path(workdir)
         self._raw_publish = publish  # (uin, kind, payload) -> None ; thread-safe
-        self.world = GazeboWorld(Path(spec.world_sdf), spec.world_name, self.workdir / "gz_server.log")
+        self.world = self._new_world("gz_server.log")
         self.frame = EnuFrame(spec.origin["latitude"], spec.origin["longitude"], spec.origin.get("height_m", 0.0))
         self.links: dict[str, DroneLink] = {}
         self.index_of: dict[str, int] = {}
@@ -88,10 +92,22 @@ class SimSession:
         self.obstacles: list[dict] = []
         self.failures: list[dict] = []
         self._stop = threading.Event()
+        # Set by stop(): an operator stop during start-up must neither be retried nor
+        # leave PX4 processes behind (Sprint 10.2 stress finding).
+        self.stop_requested = False
         self._threads: list[threading.Thread] = []
         self.started_wall: float | None = None
         self.cameras: dict[str, SitlCameraSource] = {}
         self.detections_recent: list[dict] = []  # detector output (observability), newest last
+
+    @property
+    def sih(self) -> bool:
+        return self.spec.physics == "sih"
+
+    def _new_world(self, log_name: str):
+        if self.sih:
+            return SihWorld(self.workdir / "sih.log")
+        return GazeboWorld(Path(self.spec.world_sdf), self.spec.world_name, self.workdir / log_name)
 
     # ------------------------------------------------------------ lifecycle
 
@@ -107,14 +123,14 @@ class SimSession:
             # home under start-up CPU load) is a start-up failure, not a
             # flight failure: retry the whole start once.
             not_ready = any(l.closed or not l.ready() for l in self.links.values()) if self.links else False
-            if self.startup_attempts >= 2 or not not_ready:
+            if self.startup_attempts >= 2 or not not_ready or self.stop_requested:
                 raise
             logger.warning("session %s: PX4 not ready on attempt 1 (%s); retrying start once", self.spec.session_id, exc)
             self.startup_errors = [str(exc)]
             self.manager.forget_session(self.spec.session_id)
             self.links, self.index_of = {}, {}
             self._stop.clear()
-            self.world = GazeboWorld(Path(self.spec.world_sdf), self.spec.world_name, self.workdir / "gz_server_retry.log")
+            self.world = self._new_world("gz_server_retry.log")
             self.state, self.error = "created", None
             self.start()
 
@@ -125,10 +141,20 @@ class SimSession:
             self.world.start()
             self.world.set_real_time_factor(1.0)  # warm-up at 1x; the requested speed applies once ready
             indices = self.manager.allocate_indices(self.spec.session_id, len(self.spec.drones))
+            etc_dir = patched_etc(self.manager.px4_build) if self.sih else None
             for idx, d in zip(indices, self.spec.drones):
-                model = "gz_x500_dm_cam" if self._has_camera(len(self.links)) else "gz_x500"
+                if self.stop_requested:
+                    raise SessionError("stopped during start-up")
+                extra_env = dict(self.spec.params.get("env") or {})
+                if self.sih:
+                    model = SIH_MODEL
+                    x, y = (float(v) for v in d.pose.split(",")[:2])
+                    lat, lon, _ = self.frame.to_geodetic(x, y, 0.0)
+                    extra_env.update(sih_env(lat, lon))
+                else:
+                    model = "gz_x500_dm_cam" if self._has_camera(len(self.links)) else "gz_x500"
                 inst = self.manager.start(self.spec.session_id, idx, d.uin, d.pose, self.spec.world_name, self.workdir,
-                                          model=model, extra_env=self.spec.params.get("env"))
+                                          model=model, extra_env=extra_env, etc_dir=etc_dir)
                 emulator = LinkEmulator(seed=self.spec.seed * 1000 + idx)
                 link = DroneLink(self.spec.session_id, idx, d.uin, d.drone_id, d.name, inst.api_port, emulator,
                                  on_event=self._event_cb(d.uin), truth=self._truth_cb(inst.gz_model_name))
@@ -137,7 +163,7 @@ class SimSession:
                 link.open()
                 self.links[d.uin] = link
                 self.index_of[d.uin] = idx
-                time.sleep(1.0)  # stagger PX4 model spawns in Gazebo
+                time.sleep(0.3 if self.sih else 1.0)  # stagger PX4 start-up (model spawns in Gazebo)
             errors: list[str] = []
 
             def ready(uin: str, link: DroneLink) -> None:
@@ -156,9 +182,11 @@ class SimSession:
             # A controller declared dead during start-up (link closed) must fail
             # the start instead of leaving a "ready" session that cannot command it.
             errors += [f"{u}: PX4 link closed during start-up" for u, l in self.links.items() if l.closed and not any(e.startswith(u) for e in errors)]
+            if self.stop_requested:
+                raise SessionError("stopped during start-up")
             if errors:
                 raise SessionError("; ".join(errors))
-            if self.spec.camera:
+            if self.spec.camera and not self.sih:
                 self._start_cameras()
             for target, name in ((self._telemetry_loop, "telemetry"), (self._monitor_loop, "monitor")):
                 th = threading.Thread(target=target, name=f"sess-{name}", daemon=True)
@@ -169,10 +197,14 @@ class SimSession:
             self.state = "ready"
             self.started_wall = time.time()
         except (GazeboError, SessionError, BridgeError, Exception) as exc:
+            if self.stop_requested:  # operator stop during start-up: not a failure
+                self.reap_after_stop()
+                self.state = "stopped"
+                raise SessionError("stopped during start-up") from exc
             self.state = "failed"
             self.error = str(exc)
             logger.exception("session start failed")
-            self.stop()
+            self.stop(operator=False)  # clean-up, not an operator stop: the retry stays allowed
             raise SessionError(str(exc)) from exc
 
     def _configure(self, link: DroneLink) -> None:
@@ -232,7 +264,9 @@ class SimSession:
         self.publish(uin, "detection", {**event, "drone_id": link.drone_id, "uin": uin, "fc_id": uin,
                                         "session_id": self.spec.session_id, "sim_time_s": self.sim_time(), "source": "sitl"})
 
-    def stop(self) -> dict:
+    def stop(self, operator: bool = True) -> dict:
+        if operator:
+            self.stop_requested = True
         self._stop.set()
         for cam in self.cameras.values():
             cam.stop()
@@ -243,6 +277,14 @@ class SimSession:
         if self.state not in ("failed",):
             self.state = "stopped"
         return {"sitl_stopped": stopped}
+
+    def reap_after_stop(self) -> int:
+        """A start-up thread may have launched one more PX4 while stop() ran: stop it too."""
+        if not self.stop_requested:
+            return 0
+        for link in self.links.values():
+            link.close()
+        return self.manager.stop_session(self.spec.session_id)
 
     # -------------------------------------------------------------- helpers
 
@@ -434,6 +476,8 @@ class SimSession:
     def set_speed(self, factor: float) -> dict:
         if factor not in SPEED_LEVELS:
             raise SessionError(f"Speed must be one of {SPEED_LEVELS}")
+        if self.sih and factor != 1.0:
+            raise SessionError("PX4 SIH runs in real time only; speed control needs Gazebo physics")
         ok = self.world.set_real_time_factor(factor)
         if not ok:
             raise SessionError("Gazebo rejected the physics update")
@@ -441,6 +485,8 @@ class SimSession:
         return {"speed": factor}
 
     def pause(self, paused: bool) -> dict:
+        if self.sih:
+            raise SessionError("PX4 SIH cannot be paused; pause needs Gazebo physics")
         if not self.world.pause(paused):
             raise SessionError("Gazebo rejected the world control request")
         self.state = "paused" if paused else "running"
@@ -458,6 +504,7 @@ class SimSession:
             "state": self.state,
             "error": self.error,
             "world_name": self.spec.world_name,
+            "physics": self.spec.physics,
             "stats": self.world.stats,
             "achieved_rtf": self.world.achieved_rtf(),
             "requested_speed": self.requested_speed,

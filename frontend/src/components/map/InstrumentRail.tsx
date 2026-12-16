@@ -31,6 +31,7 @@ export function InstrumentRail() {
           placeItems: 'center',
           boxShadow: '0 .4rem 1rem rgb(0 0 0 / .25)',
         }}
+        role="img"
         aria-label="Compass"
       >
         <Compass size={26} color="var(--dm-text-on-dark)" />

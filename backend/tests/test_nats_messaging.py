@@ -259,3 +259,27 @@ async def test_delivery_latency_under_50ms(bus_pair):
     print(f"\n[nats] n={len(ordered)} avg={statistics.fmean(ordered):.2f}ms p99={p99:.2f}ms max={ordered[-1]:.2f}ms")
     assert len(ordered) == total
     assert sum(1 for x in ordered if x > 50) == 0
+
+
+@pytest.mark.asyncio
+async def test_tagged_consumer_starts_fresh_on_every_start(bus_pair):
+    """A tagged side-by-side backend (NATS_CONSUMER_TAG) must not inherit a backlog left by
+    an earlier process; the untagged durables above still resume without loss."""
+    pub, _ = bus_pair
+    first = DroneBus(settings.NATS_URL, stream=pub.stream, prefix=pub.prefix, consumer_tag="qa")
+    await first.connect()
+    await first.ensure_topology()
+    await first.close()
+    for i in range(6):  # published while the tagged backend is down
+        await pub.publish(UINS[3], "telemetry", {"i": i})
+    second = DroneBus(settings.NATS_URL, stream=pub.stream, prefix=pub.prefix, consumer_tag="qa")
+    await second.connect()
+    try:
+        await second.ensure_topology()
+        info = await second.js.consumer_info(pub.stream, second.durable_name("telemetry-writer"))
+        assert info.num_pending == 0
+        await pub.publish(UINS[3], "telemetry", {"i": 99})
+        got = await collect(second, "telemetry-writer", 1)
+        assert [m.payload["i"] for m in got] == [99]
+    finally:
+        await second.close()

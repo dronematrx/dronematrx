@@ -115,9 +115,13 @@ class PerceptionWorker:
         from app.models.sprint7_8 import MlModel
         from app.services import model_mgmt
 
+        from app.services import plugins
+
         out: set[Assignment] = set()
         with self.session_factory() as db:
             for m in db.execute(select(MlModel).where(MlModel.status == "deployed", MlModel.task == "detection")).scalars():
+                if not plugins.is_enabled(db, m.organization_id, "onnx_perception"):
+                    continue  # Settings › Plugins: perception switched off for this organization
                 targets = [uuid.UUID(t) for t in (m.deployment or {}).get("targets", [])]
                 if not targets:
                     continue

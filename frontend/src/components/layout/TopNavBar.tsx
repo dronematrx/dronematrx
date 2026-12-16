@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { LogOut, Menu, Search } from 'lucide-react'
 import { useAuthStore } from '../../store/useAuthStore'
+import { NotificationBell } from '../notifications/NotificationCenter'
+import { useOfflineStore } from '../../offline/sync'
 
 interface TopNavBarProps {
   onToggleSidebar: () => void
@@ -11,6 +13,8 @@ export function TopNavBar({ onToggleSidebar }: TopNavBarProps) {
   const [searchOpen, setSearchOpen] = useState(false)
   const user = useAuthStore((s) => s.user)
   const logout = useAuthStore((s) => s.logout)
+  const online = useOfflineStore((s) => s.online)
+  const queued = useOfflineStore((s) => s.queue.filter((o) => o.state === 'pending').length)
 
   useEffect(() => {
     const update = () =>
@@ -73,19 +77,19 @@ export function TopNavBar({ onToggleSidebar }: TopNavBarProps) {
 
         <button
           type="button"
-          aria-label="Log out"
           onClick={logout}
           style={{ background: 'transparent', border: 0, color: 'inherit', display: 'flex', alignItems: 'center', gap: '.4rem' }}
         >
-          <LogOut size={16} /> Logout
+          <LogOut size={16} aria-hidden /> Log out
         </button>
 
-        <button
-          type="button"
-          style={{ background: 'transparent', border: 0, color: 'var(--dm-status-alert)', fontWeight: 700, letterSpacing: '.08em' }}
-        >
-          ALERT
-        </button>
+        {!online && (
+          <span data-testid="offline-badge" title="No connection to the mission server. Changes are queued and sent when you reconnect." style={{ color: 'var(--dm-status-warning, #f5a524)', fontWeight: 700, letterSpacing: '.08em' }}>
+            OFFLINE{queued ? ` · ${queued} queued` : ''}
+          </span>
+        )}
+
+        {user && <NotificationBell />}
 
         <time className="dm-mono" aria-live="polite" style={{ whiteSpace: 'nowrap', fontSize: '.9rem' }}>
           {clock}

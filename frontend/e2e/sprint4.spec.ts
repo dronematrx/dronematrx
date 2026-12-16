@@ -240,6 +240,7 @@ test('TEST 5 + TEST 6: NATS telemetry flow and JetStream replay', async ({ page 
 test('TEST 9: 1-hour TimescaleDB query < 500 ms (UI)', async ({ page }) => {
   await login(page)
   await page.goto('/analytics')
+  await page.getByTestId('tab-telemetry').click()
   await page.getByTestId('ts-run-query').click()
   await expect(page.getByTestId('ts-records').locator('tbody tr').first()).toBeVisible()
   const droneMs = Number(((await page.getByTestId('ts-drone-query-ms').locator('strong').textContent()) ?? '').replace(' ms', ''))
@@ -270,6 +271,7 @@ test('TEST 8: 16-drone live telemetry ingestion into TimescaleDB', async ({ page
     expect(stats.ingestor.rejected).toBe(0)
     expect(stats.ingestor.write_errors).toBe(0)
     await page.goto('/analytics')
+    await page.getByTestId('tab-telemetry').click()
     await page.getByLabel('Window minutes').selectOption('1')
     await expect(page.getByTestId('ts-drones').locator('strong')).toHaveText(/^(1[6-9]|[2-9]\d)$/)
     await shot(page, '14_timescaledb_16_drones.png', true)

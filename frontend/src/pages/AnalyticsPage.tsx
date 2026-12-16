@@ -5,8 +5,10 @@ import type { FleetWindow, MessagingStatus, ReplayResult, TelemetryStats, Teleme
 import { AppShell } from '../components/layout/AppShell'
 import { LinkPill } from '../components/ops/FleetWall'
 import type { LinkType } from '../api/types'
+import { AnalyticsOverview } from '../components/analytics/AnalyticsOverview'
+import { RequirePermission } from '../components/auth/RequirePermission'
 
-type Tab = 'telemetry' | 'bus'
+type Tab = 'overview' | 'telemetry' | 'bus'
 
 function Stat({ label, value, testId }: { label: string; value: string; testId?: string }) {
   return (
@@ -292,10 +294,14 @@ function BusTab() {
 }
 
 export function AnalyticsPage() {
-  const [tab, setTab] = useState<Tab>('telemetry')
+  const [tab, setTab] = useState<Tab>('overview')
   return (
     <AppShell title="Analyse">
+      <RequirePermission need="analytics.view">
       <div className="dm-tabs" role="tablist">
+        <button type="button" role="tab" aria-selected={tab === 'overview'} onClick={() => setTab('overview')} data-testid="tab-overview">
+          Overview
+        </button>
         <button type="button" role="tab" aria-selected={tab === 'telemetry'} onClick={() => setTab('telemetry')} data-testid="tab-telemetry">
           Telemetry · TimescaleDB
         </button>
@@ -303,7 +309,8 @@ export function AnalyticsPage() {
           Message Bus · NATS
         </button>
       </div>
-      {tab === 'telemetry' ? <TelemetryTab /> : <BusTab />}
+      {tab === 'overview' ? <AnalyticsOverview /> : tab === 'telemetry' ? <TelemetryTab /> : <BusTab />}
+      </RequirePermission>
     </AppShell>
   )
 }

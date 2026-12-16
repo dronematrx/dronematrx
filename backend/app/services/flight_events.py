@@ -50,10 +50,15 @@ def record(db: Session, organization_id: uuid.UUID, kind: str, message: str, *, 
                     geofence_id=geofence_id, latitude=lat, longitude=lon, altitude=alt, response_status=response_status,
                     details=details or {}, occurred_at=occurred_at or datetime.now(timezone.utc))
     db.add(e)
+    db.flush()
+    try:  # same transaction: the notification exists exactly when the event does
+        from app.services import notifications
+        with db.begin_nested():
+            notifications.from_flight_event(db, e)
+    except Exception:  # noqa: BLE001 - a notification problem must never lose a safety event
+        logger.exception("notification for flight event %s failed", e.id)
     if commit:
         db.commit()
-    else:
-        db.flush()
     log_event(logger, "flight_event", logging.WARNING if severity != "info" else logging.INFO, kind=kind,
               drone_id=e.drone_id, mission_id=mission_id, status=response_status)
     return e

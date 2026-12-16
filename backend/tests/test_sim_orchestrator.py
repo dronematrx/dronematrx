@@ -50,11 +50,11 @@ def env(client, admin_user, db, monkeypatch, tmp_path):
     monkeypatch.setattr(orch_mod.settings, "SIM_WORKSPACE_DIR", str(tmp_path / "ws"))
     h = headers_for(client, admin_user)
 
-    def make(drones=2, template="survey", flight=None):
+    def make(drones=2, template="survey", flight=None, session=None):
         # Small fleets may not cover every lane on one battery: accept that at
         # validation (the report then shows the unassigned tasks).
         mid = plan_sim_mission(client, h, drones=drones, template=template, flight=flight, constraints={"accept_unassigned": True})
-        sid = client.post("/simulations", headers=h, json={"mission_id": mid, "dem_source": "flat"}).json()["id"]
+        sid = client.post("/simulations", headers=h, json={"mission_id": mid, "dem_source": "flat", **(session or {})}).json()["id"]
         assert client.post(f"/simulations/{sid}/world/generate", headers=h).status_code == 200
         sess = db.get(SimulationSession, uuid.UUID(sid))
         sess.progress = {"preflight": {"passed": True, "checks": []}}
@@ -117,6 +117,41 @@ def test_launch_uploads_cbba_routes_and_activates_mission(env):
     assert {e.event_type for e in events(db, sid)} >= {"sitl_ready", "mission_uploaded", "running"}
 
 
+def test_altitude_layers_spread_cruise_altitudes(env, client):
+    """Sprint 10.2: ORCA does not steer PX4-flown drones, so a session can spread the
+    fleet over cruise altitudes 10 m apart (drone i at base + (i % layers) * 10 m)."""
+    make, fake, user, db = env
+    orch, sid, mid = make(drones=3, session={"altitude_layers": 3})
+    assert db.get(SimulationSession, sid).config["altitude_layers"] == 3
+
+    async def go():
+        orch._loop = asyncio.get_running_loop()
+        await asyncio.to_thread(orch._launch_sync, sid, user.id)
+
+    asyncio.run(go())
+    run = orch.runs[sid]
+    first = next(c for c in fake.calls if c[0] == "upload")[2]
+    cruise = {}
+    for uin, items in first.items():
+        alts = {round(i["alt"], 1) for i in items if i["command"] in (16, 22)}  # NAV_WAYPOINT, NAV_TAKEOFF
+        assert len(alts) == 1, alts
+        cruise[run.drones[uin].index] = alts.pop()
+    base = min(cruise.values())
+    assert cruise == {i: base + (i % 3) * orch_mod.ALT_LAYER_SPACING_M for i in cruise}
+    assert len(set(cruise.values())) == len(cruise)
+
+
+def test_altitude_layers_limits(env, client):
+    make, fake, user, db = env
+    h = headers_for(client, user)
+    mid = plan_sim_mission(client, h, drones=2, constraints={"accept_unassigned": True})
+    r = client.post("/simulations", headers=h, json={"mission_id": mid, "dem_source": "flat", "altitude_layers": 9})
+    assert r.status_code == 422
+    r = client.post("/simulations", headers=h, json={"mission_id": mid, "dem_source": "flat", "altitude_layers": 8})
+    assert r.status_code in (200, 201), r.text  # 40 m + 7 * 10 m = 110 m <= 120 m
+    assert orch_mod.layer_altitude(40.0, 5, 1) == 40.0 and orch_mod.layer_altitude(40.0, 5, 4) == 50.0
+
+
 def test_task_completion_crash_reallocation_and_report(env):
     make, fake, user, db = env
     orch, sid, mid = make(drones=2)
@@ -139,6 +174,9 @@ def test_task_completion_crash_reallocation_and_report(env):
         # SITL crash of drone b.
         await orch.on_bus_message(Msg(b, "alert", {"type": "sim", "kind": "process_exited", "session_id": str(sid), "returncode": -9, "expected": False}))
         assert run.drones[b].failed
+        # the CBBA decision is immediate; the uploads run in the background (they
+        # must not block the telemetry handler)
+        assert await orch.replans_settled(sid)
         # b's unfinished tasks were re-allocated by CBBA: each either moved to a
         # or (battery/endurance infeasible for a) is now a failed task.
         a_tasks = {k for k, _ in run.drones[a].path}
@@ -304,6 +342,8 @@ def test_stale_progress_from_previous_mission_is_ignored(env):
         for u in (a, b):
             await orch.on_bus_message(tel(run, u, mission_gen=1))
         await orch.on_bus_message(Msg(b, "alert", {"kind": "process_exited", "session_id": str(sid), "returncode": -9, "expected": False}))
+        assert run.drones[a].mission_gen is None  # replacement upload in flight: progress ignored
+        assert await orch.replans_settled(sid)
         assert run.drones[a].mission_gen == 2
         before = orch.progress(run)["tasks_completed"]
         # Old-mission frame with a high reached index: must be ignored.
@@ -316,6 +356,202 @@ def test_stale_progress_from_previous_mission_is_ignored(env):
         assert orch.progress(run)["tasks_completed"] == before + 1
 
     asyncio.run(go())
+
+
+def test_replan_uploads_do_not_block_telemetry(env, monkeypatch):
+    """Sprint 10.2: a re-allocation used to await every drone's HOLD -> upload -> MISSION
+    inside the bus handler, so telemetry of the whole fleet queued behind it and every
+    drone was marked comm_lost. The handler must now return while uploads are running."""
+    import threading
+
+    make, fake, user, db = env
+    orch, sid, mid = make(drones=3)
+    gate = threading.Event()
+    real_upload = fake.upload_missions
+
+    def slow_upload(session_id, missions, start=False):
+        gate.wait(10)  # simhost busy with a slow MAVLink mission upload
+        return real_upload(session_id, missions, start)
+
+    async def go():
+        orch._loop = asyncio.get_running_loop()
+        await asyncio.to_thread(orch._launch_sync, sid, user.id)
+        run = orch.runs[sid]
+        a, b, c = sorted(run.drones)
+        for u in (a, b, c):
+            await orch.on_bus_message(tel(run, u))
+        monkeypatch.setattr(fake, "upload_missions", slow_upload)
+        t0 = time.monotonic()
+        await orch.on_bus_message(Msg(c, "alert", {"kind": "process_exited", "session_id": str(sid), "returncode": -9, "expected": False}))
+        handler_s = time.monotonic() - t0
+        assert run.pending_replans == 1  # uploads still blocked
+        # telemetry keeps flowing meanwhile
+        await orch.on_bus_message(tel(run, a, battery=88.0))
+        assert run.drones[a].battery == 88.0
+        gate.set()
+        assert await orch.replans_settled(sid)
+        return handler_s
+
+    handler_s = asyncio.run(go())
+    assert handler_s < 5.0, handler_s
+    assert "mission_uploaded" in [e.event_type for e in events(db, sid)]
+
+
+def _crash(sid, uin):
+    return Msg(uin, "alert", {"kind": "process_exited", "session_id": str(sid), "returncode": -9, "expected": False})
+
+
+def test_replan_upload_is_retried(env, monkeypatch):
+    """One MAVLink timeout during a re-plan upload is retried, not fatal."""
+    from app.services.simulation.simhost import SimhostError
+
+    make, fake, user, db = env
+    monkeypatch.setattr(orch_mod, "REPLAN_RETRY_S", 0.0)
+    orch, sid, mid = make(drones=3)
+    real = fake.upload_missions
+    failed = []
+
+    def flaky(session_id, missions, start=False):
+        if not failed:
+            failed.append(list(missions))
+            raise SimhostError("Mission upload timed out")
+        return real(session_id, missions, start)
+
+    async def go():
+        orch._loop = asyncio.get_running_loop()
+        await asyncio.to_thread(orch._launch_sync, sid, user.id)
+        run = orch.runs[sid]
+        a, b, c = sorted(run.drones)
+        for u in (a, b, c):
+            await orch.on_bus_message(tel(run, u))
+        monkeypatch.setattr(fake, "upload_missions", flaky)
+        await orch.on_bus_message(_crash(sid, c))
+        assert await orch.replans_settled(sid)
+        return run, (a, b)
+
+    run, survivors = asyncio.run(go())
+    assert failed  # the first attempt really failed
+    assert not any(run.drones[u].returning for u in survivors)
+    up = [e for e in events(db, sid) if e.event_type == "mission_uploaded" and "Re-planned" in (e.response or "")]
+    assert up and up[-1].mission_outcome == "replanned", [e.response for e in up]
+
+
+def test_replan_upload_failure_sends_drone_home_and_reallocates(env, monkeypatch):
+    """A drone whose new route never gets on board must not hover in HOLD forever
+    (seen in the 16-drone stress run): after the retries it returns to launch and its
+    tasks go to the remaining drones."""
+    from app.services.simulation.simhost import SimhostError
+
+    make, fake, user, db = env
+    monkeypatch.setattr(orch_mod, "REPLAN_RETRY_S", 0.0)
+    monkeypatch.setattr(orch_mod, "REPLAN_COOLDOWN_S", 0.0)
+    orch, sid, mid = make(drones=3)
+    real = fake.upload_missions
+    attempts = []
+
+    async def go():
+        orch._loop = asyncio.get_running_loop()
+        await asyncio.to_thread(orch._launch_sync, sid, user.id)
+        run = orch.runs[sid]
+        a, b, c = sorted(run.drones)
+        for u in (a, b, c):
+            await orch.on_bus_message(tel(run, u))
+
+        def broken_for_b(session_id, missions, start=False):
+            if b in missions:
+                attempts.append(b)
+                raise SimhostError("No COMMAND_ACK for command 176")
+            return real(session_id, missions, start)
+
+        monkeypatch.setattr(fake, "upload_missions", broken_for_b)
+        await orch.on_bus_message(_crash(sid, c))
+        assert await orch.replans_settled(sid)
+        return run, a, b
+
+    run, a, b = asyncio.run(go())
+    if not attempts:
+        pytest.skip("CBBA left drone b's route unchanged in this plan")
+    assert len(attempts) == orch_mod.REPLAN_ATTEMPTS * orch_mod.REPLAN_ROUNDS
+    assert run.drones[b].returning and run.drones[b].path == []
+    assert ("command", b, "rtl", {}) in fake.calls or any(c[0] == "command" and c[1] == b and c[2] in ("rtl", "return_to_launch") for c in fake.calls)
+    evs = events(db, sid)
+    rth = [e for e in evs if e.event_type == "rth_commanded"]
+    assert rth and rth[0].details["reason"] == "replan_upload_failed"
+    realloc = [e for e in evs if e.event_type == "tasks_reallocated" and e.details.get("reason") == "replan_upload_failed"]
+    assert realloc
+    # nothing is left assigned to b
+    assert all(t["drone"] != b or t["status"] in ("completed", "failed") for t in run.tasks.values())
+
+
+def test_congested_replan_recovers_without_sending_drones_home(env, monkeypatch):
+    """Stress run 3: every upload of a large re-plan failed while the links were congested
+    and each failure sent another drone home. A cool-down round must recover them."""
+    from app.services.simulation.simhost import SimhostError
+
+    make, fake, user, db = env
+    monkeypatch.setattr(orch_mod, "REPLAN_RETRY_S", 0.0)
+    monkeypatch.setattr(orch_mod, "REPLAN_COOLDOWN_S", 0.0)
+    orch, sid, mid = make(drones=4)
+    real = fake.upload_missions
+    seen = []
+
+    def congested(session_id, missions, start=False):
+        seen.append(list(missions))
+        if len(seen) <= orch_mod.REPLAN_ATTEMPTS * 3:  # the whole first round fails
+            raise SimhostError("No COMMAND_ACK for command 176")
+        return real(session_id, missions, start)
+
+    async def go():
+        orch._loop = asyncio.get_running_loop()
+        await asyncio.to_thread(orch._launch_sync, sid, user.id)
+        run = orch.runs[sid]
+        uins = sorted(run.drones)
+        for u in uins:
+            await orch.on_bus_message(tel(run, u))
+        monkeypatch.setattr(fake, "upload_missions", congested)
+        await orch.on_bus_message(_crash(sid, uins[-1]))
+        assert await orch.replans_settled(sid)
+        return run, uins[:-1]
+
+    run, survivors = asyncio.run(go())
+    assert seen
+    assert not any(run.drones[u].returning for u in survivors)
+    assert not [e for e in events(db, sid) if e.event_type == "rth_commanded"]
+
+
+def test_replan_upload_concurrency_is_bounded(env, monkeypatch):
+    import threading
+    import time as _t
+
+    make, fake, user, db = env
+    orch, sid, mid = make(drones=8)
+    real = fake.upload_missions
+    lock = threading.Lock()
+    live = [0]
+    peak = [0]
+
+    def slow(session_id, missions, start=False):
+        with lock:
+            live[0] += 1
+            peak[0] = max(peak[0], live[0])
+        _t.sleep(0.05)
+        with lock:
+            live[0] -= 1
+        return real(session_id, missions, start)
+
+    async def go():
+        orch._loop = asyncio.get_running_loop()
+        await asyncio.to_thread(orch._launch_sync, sid, user.id)
+        run = orch.runs[sid]
+        uins = sorted(run.drones)
+        for u in uins:
+            await orch.on_bus_message(tel(run, u))
+        monkeypatch.setattr(fake, "upload_missions", slow)
+        await orch.on_bus_message(_crash(sid, uins[-1]))
+        assert await orch.replans_settled(sid)
+
+    asyncio.run(go())
+    assert peak[0] <= orch_mod.REPLAN_CONCURRENCY
 
 
 def test_resume_after_pause_is_not_a_comm_loss(env, monkeypatch):
@@ -362,3 +598,56 @@ def test_simulator_failure_ends_the_run(env, monkeypatch):
     assert db.get(Mission, mid).status == "aborted"
     failed = [e for e in events(db, sid) if e.event_type == "simulator_failed"]
     assert len(failed) == 1 and failed[0].response == error
+
+
+def test_seeded_simulated_drones_do_not_displace_the_sim_fleet(db, admin_user):
+    """Stress runs: seeded "E2E-SIM-01" drones sort before "SIM-01" and took two of the
+    16 slots. The provisioned SIM-NN fleet must come first."""
+    from app.models import Organization
+    from app.services.simulation.fleet import SIM_FLEET_SIZE, ensure_sim_fleet
+
+    org = db.get(Organization, admin_user.organization_id)
+    db.add(Drone(organization_id=org.id, name="E2E-SIM-01", uin=f"E2E-{uuid.uuid4().hex[:6]}", vehicle_type="quadrotor",
+                 model="x500", firmware="PX4", status="offline", battery=100.0, simulated=True))
+    db.commit()
+    fleet = ensure_sim_fleet(db, org)
+    assert [d.name for d in fleet[:SIM_FLEET_SIZE]] == [f"SIM-{n:02d}" for n in range(1, SIM_FLEET_SIZE + 1)]
+    assert fleet[-1].name == "E2E-SIM-01"
+
+
+def test_unconverged_cbba_keeps_routes_and_hands_out_lost_tasks(env, monkeypatch):
+    """Stress run: CBBA hit its time limit under load and its partial result left tasks
+    that survivors were already flying unassigned; they were all marked failed."""
+    from app.services.coordination import AllocationResult
+
+    make, fake, user, db = env
+    orch, sid, mid = make(drones=3)
+
+    def timed_out(run, lost, survivors, remaining):
+        return AllocationResult(algorithm="cbba", converged=False, timed_out=True, iterations=5, consensus_rounds=5,
+                                messages_exchanged=0, convergence_time_s=5.0, assignments={}, winning_bids={},
+                                agent_plans={}, unassigned={k: "timeout" for k in run.tasks})
+
+    async def go():
+        orch._loop = asyncio.get_running_loop()
+        await asyncio.to_thread(orch._launch_sync, sid, user.id)
+        run = orch.runs[sid]
+        a, b, c = sorted(run.drones)
+        for u in (a, b, c):
+            await orch.on_bus_message(tel(run, u))
+        before = {u: list(run.drones[u].path) for u in (a, b)}
+        lost = [k for k, _ in run.drones[c].path]
+        monkeypatch.setattr(orch, "_cbba_reallocate", timed_out)
+        await orch.on_bus_message(_crash(sid, c))
+        assert await orch.replans_settled(sid)
+        return run, (a, b), before, lost
+
+    run, survivors, before, lost = asyncio.run(go())
+    assert lost, "drone c had no tasks in this plan"
+    assert not [k for k, t in run.tasks.items() if t["status"] == "failed"]
+    for u in survivors:  # survivors' routes are kept, as a prefix
+        assert run.drones[u].path[:len(before[u])] == before[u]
+    assigned = {k for u in survivors for k, _ in run.drones[u].path}
+    assert set(lost) <= assigned
+    ev = [e for e in events(db, sid) if e.event_type == "tasks_reallocated"][-1]
+    assert ev.details["fallback"] is True and ev.details["unassigned"] == []

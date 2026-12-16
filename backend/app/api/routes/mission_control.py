@@ -290,6 +290,8 @@ async def bridge_status(user: User = Depends(require_any_authenticated)) -> dict
 
 @router.post("/hardware/bridge/start")
 async def bridge_start(db: Session = Depends(get_db), user: User = Depends(require_fleet_write)) -> dict:
+    from app.services import plugins
+    plugins.require_enabled(db, user.organization_id, "hwbridge")
     out = await asyncio.to_thread(setupsvc.bridge_process.start)
     db.add(AuditLog(user_id=user.id, action="hardware_setup.bridge_start", resource="hwbridge", resource_id="local", event_metadata={}))
     db.commit()

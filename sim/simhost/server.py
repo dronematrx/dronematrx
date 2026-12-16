@@ -42,6 +42,9 @@ logger = logging.getLogger("simhost")
 PX4_BUILD = Path(os.environ.get("PX4_BUILD", "/opt/PX4-Autopilot/build/px4_sitl_default"))
 WORKSPACE = Path(os.environ.get("SIM_WORKSPACE", "/workspace"))
 MAX_INSTANCES = int(os.environ.get("SIM_MAX_INSTANCES", "8"))
+# Gazebo sessions stay at the Sprint 5 machine limit; PX4 SIH (no Gazebo) is far
+# lighter, so the process cap (SIM_MAX_INSTANCES) can be raised for SIH stress runs.
+MAX_GAZEBO_INSTANCES = int(os.environ.get("SIM_MAX_GAZEBO_INSTANCES", "8"))
 NATS_URL = os.environ.get("NATS_URL", "nats://nats:4222")
 NATS_STREAM = os.environ.get("NATS_STREAM", "DRONES")
 NATS_PREFIX = os.environ.get("NATS_SUBJECT_PREFIX", "")
@@ -173,6 +176,8 @@ class SessionIn(BaseModel):
     # Sprint 6 SITL bench (controllers for mission control) and drone cameras.
     bench: bool = False
     camera: bool = False
+    # Sprint 10.2: "gazebo" | "sih" (PX4 Simulation-In-Hardware, no Gazebo)
+    physics: str = Field(default="gazebo", pattern="^(gazebo|sih)$")
 
 
 class BindIn(BaseModel):
@@ -220,6 +225,8 @@ def health() -> dict:
                  "published": state.get("published", 0), "publish_errors": state.get("publish_errors", 0)},
         "capacity": {
             "max_instances": MAX_INSTANCES,
+            "max_gazebo_instances": MAX_GAZEBO_INSTANCES,
+            "physics": ["gazebo", "sih"],
             "running_instances": sum(len(manager.health(sid)) for sid in sessions),
             "cpus": os.cpu_count(),
             "memory_gb": round(psutil.virtual_memory().total / 1e9, 1),
@@ -236,6 +243,10 @@ def create_session(body: SessionIn) -> dict:
         raise HTTPException(409, "Session already running")
     if not Path(body.world_sdf).exists():
         raise HTTPException(422, f"World file not found in the simulator workspace: {body.world_sdf}")
+    if body.physics == "gazebo" and len(body.drones) > MAX_GAZEBO_INSTANCES:
+        raise HTTPException(422, f"Gazebo sessions are limited to {MAX_GAZEBO_INSTANCES} drones on this host; use physics=sih for larger fleets")
+    if body.physics == "sih" and (body.camera or body.bench):
+        raise HTTPException(422, "Cameras and SITL benches need Gazebo physics")
     spec = SessionSpec(
         session_id=body.session_id,
         world_sdf=body.world_sdf,
@@ -250,6 +261,7 @@ def create_session(body: SessionIn) -> dict:
         params=body.params,
         bench=body.bench,
         camera=body.camera,
+        physics=body.physics,
     )
     sess = SimSession(spec, manager, Path(body.world_sdf).parent / "run", publish_threadsafe if body.publish else (lambda *a: None))
     sessions[body.session_id] = sess

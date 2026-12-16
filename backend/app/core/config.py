@@ -1,7 +1,16 @@
 """Application configuration loaded from environment variables (.env)."""
 from functools import lru_cache
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Sprint 10 hardening: published development secrets. A production deployment that
+# still uses one of them would accept tokens anyone can forge, so it refuses to start.
+DEV_SECRETS = {
+    "JWT_SECRET": "dev-secret-change-me-in-production",
+    "SIGNED_URL_SECRET": "dev-signed-url-secret-change-me",
+    "MINIO_SECRET_KEY": "dmx-storage-dev-secret",
+}
 
 
 class Settings(BaseSettings):
@@ -39,6 +48,9 @@ class Settings(BaseSettings):
     NATS_URL: str = "nats://localhost:4222"
     NATS_STREAM: str = "DRONES"
     NATS_SUBJECT_PREFIX: str = ""  # tests use an isolated prefix + stream
+    # Suffix for this backend's durable consumers (e.g. "stress"), so a second backend on the
+    # same stream gets every message instead of sharing a queue group with the first.
+    NATS_CONSUMER_TAG: str = ""
     NATS_MAX_AGE_HOURS: float = 24.0  # JetStream retention = replay window
     NATS_CONNECT_TIMEOUT_S: float = 2.0
     NATS_MONITOR_URL: str = "http://localhost:8222"
@@ -111,6 +123,9 @@ class Settings(BaseSettings):
     PERCEPTION_FPS: float = 2.0
     # Sprint 8: runtime geofence enforcement.
     GEOFENCE_MONITOR_ENABLED: bool = True
+    SYSTEM_HEALTH_MONITOR_ENABLED: bool = True
+    TELEMETRY_BATCH_MS: float = 100.0  # WebSocket telemetry batching window per organization (0 = one message per sample)
+    TELEMETRY_BATCH_MAX: int = 5000  # per-organization buffer bound (oldest dropped and counted on overflow)  # 30 s probes of every service; transitions notify operators
     GEOFENCE_CHECK_HZ: float = 1.0
     GEOFENCE_GRACE_S: float = 5.0
     GEOFENCE_TELEMETRY_MAX_AGE_S: float = 3.0  # older position -> no automated command
@@ -118,6 +133,16 @@ class Settings(BaseSettings):
     # Real aircraft: alert only unless this is explicitly enabled (separately authorised operation).
     GEOFENCE_AUTO_RTH_HARDWARE: bool = False
     GEOFENCE_MAX_ALT_M: float = 120.0  # regulatory ceiling applied everywhere (AGL, metres)
+
+    @model_validator(mode="after")
+    def _no_dev_secrets_in_production(self) -> "Settings":
+        if self.ENVIRONMENT.strip().lower() in ("production", "prod"):
+            weak = [k for k, v in DEV_SECRETS.items() if getattr(self, k) == v]
+            if len(self.JWT_SECRET) < 32 and "JWT_SECRET" not in weak:
+                weak.append("JWT_SECRET (shorter than 32 characters)")
+            if weak:
+                raise ValueError(f"ENVIRONMENT=production but these settings use development values: {', '.join(weak)}")
+        return self
 
 
 @lru_cache

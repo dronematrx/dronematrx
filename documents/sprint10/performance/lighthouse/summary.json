@@ -1,0 +1,112 @@
+[
+  {
+    "page": "/",
+    "form": "desktop",
+    "performance": 97,
+    "accessibility": 100,
+    "best-practices": 96,
+    "seo": 92,
+    "LCP": "1.2 s",
+    "TBT": "0 ms",
+    "CLS": "0.016"
+  },
+  {
+    "page": "/",
+    "form": "mobile",
+    "performance": 98,
+    "accessibility": 100,
+    "best-practices": 100,
+    "seo": 92,
+    "LCP": "0.9 s",
+    "TBT": "160 ms",
+    "CLS": "0.036"
+  },
+  {
+    "page": "/login",
+    "form": "desktop",
+    "performance": 100,
+    "accessibility": 100,
+    "best-practices": 100,
+    "seo": 91,
+    "LCP": "0.2 s",
+    "TBT": "0 ms",
+    "CLS": "0.002"
+  },
+  {
+    "page": "/login",
+    "form": "mobile",
+    "performance": 100,
+    "accessibility": 100,
+    "best-practices": 100,
+    "seo": 91,
+    "LCP": "0.7 s",
+    "TBT": "0 ms",
+    "CLS": "0.012"
+  },
+  {
+    "page": "/fleet",
+    "form": "desktop",
+    "performance": 97,
+    "accessibility": 100,
+    "best-practices": 100,
+    "seo": 91,
+    "LCP": "0.3 s",
+    "TBT": "0 ms",
+    "CLS": "0.106"
+  },
+  {
+    "page": "/map",
+    "form": "desktop",
+    "performance": 96,
+    "accessibility": 96,
+    "best-practices": 100,
+    "seo": 92,
+    "LCP": "1.4 s",
+    "TBT": "0 ms",
+    "CLS": "0.059"
+  },
+  {
+    "page": "/missions",
+    "form": "desktop",
+    "performance": 100,
+    "accessibility": 100,
+    "best-practices": 100,
+    "seo": 91,
+    "LCP": "0.5 s",
+    "TBT": "0 ms",
+    "CLS": "0.009"
+  },
+  {
+    "page": "/analytics",
+    "form": "desktop",
+    "performance": 100,
+    "accessibility": 100,
+    "best-practices": 100,
+    "seo": 91,
+    "LCP": "0.6 s",
+    "TBT": "0 ms",
+    "CLS": "0.004"
+  },
+  {
+    "page": "/reports",
+    "form": "desktop",
+    "performance": 100,
+    "accessibility": 100,
+    "best-practices": 100,
+    "seo": 91,
+    "LCP": "0.3 s",
+    "TBT": "0 ms",
+    "CLS": "0.002"
+  },
+  {
+    "page": "/settings",
+    "form": "desktop",
+    "performance": 100,
+    "accessibility": 95,
+    "best-practices": 100,
+    "seo": 91,
+    "LCP": "0.3 s",
+    "TBT": "0 ms",
+    "CLS": "0.037"
+  }
+]
