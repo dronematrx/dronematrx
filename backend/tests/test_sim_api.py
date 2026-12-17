@@ -1,6 +1,7 @@
 """Sprint 5: simulation API, fleet staging, session/world/preflight, adapters,
 route building, RBAC. Uses FakeSimhost for the simulator HTTP API (no
 Gazebo here; see test_sim_gazebo_integration.py for the real simulator)."""
+import contextlib
 import math
 import uuid
 import xml.etree.ElementTree as ET
@@ -75,7 +76,9 @@ def test_live_mission_cannot_be_simulated(client, admin_user, fake):
     assert r.status_code == 409 and r.json()["code"] == "NOT_SIMULATION"
 
 
-def test_session_world_and_preflight(client, admin_user, fake, monkeypatch, tmp_path):
+def test_session_world_and_preflight(client, db, admin_user, fake, monkeypatch, tmp_path):
+    # The orchestrator opens its own sessions, by default on the development database.
+    monkeypatch.setattr(orch_mod.SimulationOrchestrator.instance, "session_factory", lambda: contextlib.nullcontext(db))
     h = headers_for(client, admin_user)
     mid = plan_sim_mission(client, h, drones=3)
     r = client.post("/simulations", headers=h, json={"mission_id": mid, "dem_source": "flat"})
@@ -84,7 +87,8 @@ def test_session_world_and_preflight(client, admin_user, fake, monkeypatch, tmp_
     assert sess["state"] == "created" and sess["requested_drones"] == 3 and len(sess["instances"]) == 3
     sid = sess["id"]
     # Start is refused before world + preflight.
-    assert client.post(f"/simulations/{sid}/start", headers=h).status_code == 409
+    r = client.post(f"/simulations/{sid}/start", headers=h)
+    assert r.status_code == 409 and "world_ready" in r.json()["detail"], r.text
     r = client.post(f"/simulations/{sid}/world/generate", headers=h)
     assert r.status_code == 200, r.text
     world = r.json()["world"]
