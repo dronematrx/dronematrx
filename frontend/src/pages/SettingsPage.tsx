@@ -19,6 +19,7 @@ import { OrganizationSettings } from '../components/settings/OrganizationSetting
 import { UsersSettings } from '../components/settings/UsersSettings'
 import { PluginsSettings } from '../components/settings/PluginsSettings'
 import { HealthSettings } from '../components/settings/HealthSettings'
+import { ApiKeysSettings } from '../components/settings/ApiKeysSettings'
 import { AuditSettings } from '../components/settings/AuditSettings'
 
 const TYPES: GeofenceType[] = ['inclusion', 'exclusion', 'nfz']
@@ -40,6 +41,7 @@ export function SettingsPage() {
   if (tab === 'users') return <UsersSettings />
   if (tab === 'plugins') return <PluginsSettings />
   if (tab === 'health') return <HealthSettings />
+  if (tab === 'api-keys') return <ApiKeysSettings />
   if (tab === 'audit') return <AuditSettings />
   if (tab === 'geofences') return <GeofenceSettings />
   return <OrganizationSettings />

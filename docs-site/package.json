@@ -1,0 +1,27 @@
+{
+  "name": "dronematrx-docs",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Drone MatrX developer documentation and operator handbook",
+  "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "start": "npm run generate && docusaurus start --port 3001",
+    "build": "npm run generate && docusaurus build",
+    "serve": "docusaurus serve --port 3001",
+    "clear": "docusaurus clear"
+  },
+  "dependencies": {
+    "@docusaurus/core": "3.10.2",
+    "@docusaurus/preset-classic": "3.10.2",
+    "@mdx-js/react": "^3.0.0",
+    "clsx": "^2.0.0",
+    "prism-react-renderer": "^2.3.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "browserslist": {
+    "production": [">0.5%", "not dead", "not op_mini all"],
+    "development": ["last 1 chrome version", "last 1 firefox version"]
+  },
+  "engines": { "node": ">=20.0" }
+}

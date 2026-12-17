@@ -19,6 +19,14 @@ services:
         sync: false
       - key: JWT_SECRET
         generateValue: true
+      # required in production since Sprint 10: start-up refuses the published development secrets
+      - key: SIGNED_URL_SECRET
+        generateValue: true
+      - key: MINIO_SECRET_KEY
+        generateValue: true
+      # no object storage in this blueprint: report files go to the (non-persistent) local disk
+      - key: STORAGE_BACKEND
+        value: local
       - key: TELEMETRY_SIMULATOR_ENABLED
         value: "true"
       - key: TELEMETRY_TICK_SECONDS

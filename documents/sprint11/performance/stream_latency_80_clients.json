@@ -1,0 +1,59 @@
+{
+  "measured_at": "2026-12-17T19:02:03+00:00",
+  "target": "event to client under 100 ms",
+  "environment": {
+    "platform": "Linux-6.6.114.1-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+    "python": "3.10.22",
+    "cpus": 12,
+    "clock_resolution_ms": 1.0000000000000002e-06,
+    "network": "loopback, server and clients on one machine"
+  },
+  "load": {
+    "clients": 80,
+    "drones": 6,
+    "seconds": 61.1,
+    "telemetry_messages_per_s": 479
+  },
+  "delivery": {
+    "n": 29280,
+    "mean_ms": 8.35,
+    "p50_ms": 8.84,
+    "p95_ms": 12.28,
+    "p99_ms": 17.3,
+    "max_ms": 31.29,
+    "under_100_ms_pct": 100.0
+  },
+  "end_to_end": {
+    "n": 29280,
+    "mean_ms": 48.24,
+    "p50_ms": 48.5,
+    "p95_ms": 81.99,
+    "p99_ms": 93.83,
+    "max_ms": 130.61,
+    "under_100_ms_pct": 99.454
+  },
+  "events": {
+    "expected": 2400,
+    "delivery": {
+      "n": 2400,
+      "mean_ms": 10.08,
+      "p50_ms": 10.44,
+      "p95_ms": 16.53,
+      "p99_ms": 25.44,
+      "max_ms": 28.46,
+      "under_100_ms_pct": 100.0
+    },
+    "from_request": {
+      "n": 2400,
+      "mean_ms": 24.4,
+      "p50_ms": 24.14,
+      "p95_ms": 32.22,
+      "p99_ms": 47.01,
+      "max_ms": 50.04,
+      "under_100_ms_pct": 100.0
+    }
+  },
+  "sequence_gaps": 0,
+  "streams_lost": 0,
+  "passed": true
+}

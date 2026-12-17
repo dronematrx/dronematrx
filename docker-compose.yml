@@ -69,6 +69,18 @@ services:
       timeout: 5s
       retries: 10
 
+  # Sprint 11: developer documentation and operator handbook, http://localhost:3001
+  #   docker compose --profile docs up -d --build docs
+  docs:
+    profiles: ["docs"]
+    build:
+      context: ./docs-site
+    image: dronematrx/docs
+    container_name: dronematrx_docs
+    restart: unless-stopped
+    ports:
+      - "3001:80"
+
 volumes:
   dronematrx_db_data:
   dronematrx_nats_data:

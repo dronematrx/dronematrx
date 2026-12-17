@@ -43,6 +43,7 @@ PERMISSIONS: dict[str, set[str]] = {
     "users.manage": {"ADMIN"},
     "audit.view": {"ADMIN"},
     "audit.export": {"ADMIN"},
+    "api_keys.manage": {"ADMIN"},
 }
 
 

@@ -1126,7 +1126,12 @@ class SimulationOrchestrator:
 
     async def pause(self, session_id: uuid.UUID, paused: bool) -> dict:
         run = self._run(session_id)
-        res = await asyncio.to_thread(self.client.pause if paused else self.client.resume, str(session_id))
+        try:
+            res = await asyncio.to_thread(self.client.pause if paused else self.client.resume, str(session_id))
+        except SimhostError as exc:
+            if exc.status is not None and 400 <= exc.status < 500:  # e.g. PX4 SIH physics has no pause
+                raise SimulationError("PAUSE_NOT_SUPPORTED", str(exc), 409) from exc
+            raise SimulationError("SIMHOST_UNAVAILABLE", "The simulation host did not answer", 503) from exc
         run.paused = paused
         if not paused:
             # No telemetry flows while the world is paused: restart the

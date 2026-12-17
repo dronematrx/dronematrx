@@ -31,6 +31,12 @@ export const authEvents = new EventTarget()
 /** Turn FastAPI's `detail` (string | validation-error list | object) into a readable message. */
 export function errorMessage(data: unknown, fallback: string): string {
   if (!data || typeof data !== 'object') return fallback
+  // Public API (/api/v1): {"error": {"code", "message", "details": [{"field", "message"}]}}
+  const pub = (data as { error?: { message?: unknown; details?: unknown } }).error
+  if (pub && typeof pub.message === 'string') {
+    const fields = Array.isArray(pub.details) ? (pub.details as { field?: string; message?: string }[]).filter((d) => d?.field && d.message) : []
+    return fields.length ? fields.map((d) => `${d.field}: ${d.message}`).join('; ') : pub.message
+  }
   const detail = (data as { detail?: unknown }).detail
   if (typeof detail === 'string') return detail
   if (Array.isArray(detail)) {
@@ -92,7 +98,8 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
 
   if (!response.ok) {
     const obj = data && typeof data === 'object' ? (data as Record<string, unknown>) : null
-    const code = obj && typeof obj.code === 'string' ? obj.code : null
+    const pub = obj?.error as { code?: unknown } | undefined
+    const code = [obj?.code, pub?.code].find((c): c is string => typeof c === 'string') ?? null
     throw new ApiError(response.status, errorMessage(data, response.statusText || 'Request failed'), code, obj)
   }
 

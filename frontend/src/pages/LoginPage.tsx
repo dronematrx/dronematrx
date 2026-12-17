@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { SHOW_DEMO_ACCOUNTS } from '../lib/env'
 import { useAuthStore } from '../store/useAuthStore'
 
 export function LoginPage() {
   const login = useAuthStore((s) => s.login)
   const status = useAuthStore((s) => s.status)
   const navigate = useNavigate()
-  const [email, setEmail] = useState('admin@dronematrx.com')
+  const [email, setEmail] = useState(SHOW_DEMO_ACCOUNTS ? 'admin@dronematrx.com' : '')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
 
@@ -65,11 +66,13 @@ export function LoginPage() {
           {status === 'loading' ? 'Signing in…' : 'Sign In'}
         </button>
 
-        <p style={{ fontSize: '.75rem', opacity: 0.55, margin: 0 }}>
-          Demo accounts: admin@dronematrx.com &middot; operator@dronematrx.com &middot; observer@dronematrx.com &middot; analyst@dronematrx.com
-          <br />
-          Password: DroneMatrx@2026
-        </p>
+        {SHOW_DEMO_ACCOUNTS && (
+          <p style={{ fontSize: '.75rem', opacity: 0.55, margin: 0 }}>
+            Demo accounts: admin@dronematrx.com &middot; operator@dronematrx.com &middot; observer@dronematrx.com &middot; analyst@dronematrx.com
+            <br />
+            Password: DroneMatrx@2026
+          </p>
+        )}
       </form>
     </div>
   )

@@ -1,0 +1,6 @@
+node_modules/
+build/
+.docusaurus/
+# generated from openapi.json by scripts/generate.mjs
+docs/developer/api/
+static/openapi.json

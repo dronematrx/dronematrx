@@ -23,6 +23,8 @@ Leaflet frontend.
   [`documents/sprint6/SPRINT_6_TEST_REPORT.md`](documents/sprint6/SPRINT_6_TEST_REPORT.md);
   performance: [`documents/sprint6/PERFORMANCE_RESULTS.md`](documents/sprint6/PERFORMANCE_RESULTS.md);
   screenshots and recordings: [`documents/sprint6/`](documents/sprint6/)
+- Sprint 11 (public API and documentation):
+  [`documents/sprint11/SPRINT_11_REPORT.md`](documents/sprint11/SPRINT_11_REPORT.md)
 
 ## Stack
 
@@ -225,6 +227,25 @@ devices); crop-stress detection is **BLOCKED** (interface only, no dataset);
 geofence auto-RTL on real aircraft is disabled by default and untested. See
 [`documents/sprint7/`](documents/sprint7/) and [`documents/sprint8/`](documents/sprint8/).
 
+## 7. Public API and documentation (Sprint 11)
+
+- **REST API** under `/api/v1` with its own OpenAPI 3.0 document. Swagger UI of
+  a running backend: <http://localhost:8000/api/v1/docs>
+- **WebSocket API** at `/api/v1/stream`: live telemetry and mission events.
+- **API keys**: Settings → API Keys (administrators). A key is shown once and
+  stored as a hash; it can never act as administrator or command a real aircraft.
+- **Documentation**: developer guide, API reference and operator handbook.
+
+```bash
+docker compose --profile docs up -d --build docs   # http://localhost:3001
+cd docs-site && npm ci && npm start                # or with Node.js
+```
+
+After changing the public API, run `python scripts/export_openapi.py` in
+`backend/`; CI fails if `docs-site/openapi.json` is out of date. The rate-limit
+and stream settings are in `backend/.env.example`. The request counters live in
+the server process, so run one backend process.
+
 ## What's implemented
 
 - **Auth**: JWT access/refresh tokens, role-based access control (ADMIN,
@@ -268,6 +289,8 @@ geofence auto-RTL on real aircraft is disabled by default and untested. See
 - **TimescaleDB telemetry (Sprint 4)**: `drone_telemetry` hypertable fed at
   1 Hz from NATS, no data loss for 16 drones, 1-hour queries < 500 ms;
   Telemetry tab under **Analyse**.
+- **Public API (Sprint 11)**: 31 versioned REST operations and a WebSocket
+  stream for missions, fleet, telemetry, detections, reports and API keys.
 - **Mission control (Sprint 6)**: three-panel dashboard (fleet, map + video,
   drone control) with telemetry freshness (stale/offline) and source labels
   (SITL / demo / hardware); flight-controller discovery and binding (QR v1,
@@ -289,6 +312,8 @@ documents/sprint5/  Sprint 5 simulation reference, test report, performance/ JSO
 documents/sprint5/  Sprint 5 screenshots/ and recordings/
 documents/sprint6/  Sprint 6 mission-control reference, plan, test + performance reports, evidence/, performance/
 documents/sprint6/  Sprint 6 screenshots/ and recordings/
+documents/sprint11/ Sprint 11 plan, report, screenshots, latency measurements
+docs-site/  documentation website (Docusaurus): developer guide, API reference, operator handbook
 sim/        simulation host image: Gazebo + PX4 SITL, simhost service (FastAPI + pymavlink), PX4 patch
 ```
 
@@ -333,6 +358,16 @@ sim/simhost/video.py, detector.py       SITL camera + test-pattern encoders, cla
 sim/mediamtx/                           MediaMTX relay config
 frontend/src/pages/MissionControlPage.tsx, components/missioncontrol/   dashboard panels, video wall, dialogs
 frontend/src/lib/whep.ts                WHEP player (reconnect back-off, quality ladder, stats)
+```
+
+Sprint 11 code map:
+
+```
+backend/app/api/v1/                     public REST API (sub-application with its own OpenAPI document)
+backend/app/websocket/public_stream.py  public WebSocket API
+backend/app/services/api_keys.py, public_events.py   API keys; mission and fleet events
+docs-site/scripts/generate.mjs          API reference pages from docs-site/openapi.json
+frontend/e2e/handbook.spec.ts           takes the handbook screenshots from the running application
 ```
 
 ## Design system

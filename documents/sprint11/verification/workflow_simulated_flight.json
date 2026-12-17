@@ -1,0 +1,122 @@
+{
+  "verified_at": "2026-12-17T19:15:07+00:00",
+  "simulated_flight": true,
+  "operations": 31,
+  "operations_called": 31,
+  "missed": [],
+  "statuses": {
+    "cancelMission": [
+      200
+    ],
+    "createKey": [
+      201,
+      403
+    ],
+    "createMission": [
+      201
+    ],
+    "createReport": [
+      202
+    ],
+    "detectionMedia": [
+      404
+    ],
+    "downloadReport": [
+      200
+    ],
+    "fleetHealth": [
+      200
+    ],
+    "getDetection": [
+      200
+    ],
+    "getDrone": [
+      200
+    ],
+    "getFleet": [
+      200
+    ],
+    "getKey": [
+      200
+    ],
+    "getMission": [
+      200
+    ],
+    "getReport": [
+      200
+    ],
+    "latestTelemetry": [
+      200
+    ],
+    "listDetections": [
+      200
+    ],
+    "listDrones": [
+      200
+    ],
+    "listKeys": [
+      200
+    ],
+    "listMissions": [
+      200
+    ],
+    "listReports": [
+      200
+    ],
+    "missionEvents": [
+      200
+    ],
+    "missionReports": [
+      200
+    ],
+    "missionStatus": [
+      200
+    ],
+    "pauseMission": [
+      200,
+      409
+    ],
+    "planMission": [
+      200,
+      422
+    ],
+    "resumeMission": [
+      200,
+      409
+    ],
+    "revokeKey": [
+      200
+    ],
+    "rotateKey": [
+      201
+    ],
+    "startMission": [
+      202,
+      409
+    ],
+    "telemetryHistory": [
+      200
+    ],
+    "updateMission": [
+      200
+    ],
+    "whoAmI": [
+      200,
+      401
+    ]
+  },
+  "stream_messages": 3938,
+  "log": [
+    "   0.9s  API key created and rotated; acting as OPERATOR of Drone MatrX HQ",
+    "   3.1s  fleet read; 197 recorded samples of DMX-001 in the last hour",
+    "   3.4s  draft mission: created, refused to start, cancelled; events arrived on the stream",
+    "   3.8s  planned: 18/18 tasks for 2 drones, about 201 s",
+    "   4.0s  start accepted: starting",
+    "  54.6s  airborne drones seen on the stream with this mission id: 2",
+    "  55.0s  paused and resumed",
+    " 382.6s  finished: completed, 18/18 tasks",
+    " 382.7s  Verify: simulated survey: 24 recorded events",
+    " 384.8s  report: 7 files, PDF 29 KiB",
+    " 385.0s  key used 200 times, revoked; its stream was closed with 4401"
+  ]
+}

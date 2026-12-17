@@ -15,7 +15,7 @@ process.env.E2E_API = `http://localhost:${API_PORT}`
 
 export default defineConfig({
   testDir: './e2e',
-  testMatch: /sprint910\.spec\.ts/,
+  testMatch: /sprint(910|11)\.spec\.ts/,
   timeout: 90_000,
   globalTimeout: 9 * 60_000,
   expect: { timeout: 15_000 },

@@ -20,17 +20,17 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import and_, event, func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.db.after_commit import after_commit
 from app.models.sprint9_10 import NOTIFICATION_CATEGORIES, NOTIFICATION_SEVERITIES, Notification, NotificationState
 from app.models.user import User
 
 logger = logging.getLogger("dronematrx.notifications")
 
 ROLE_RANK = {"OBSERVER": 0, "ANALYST": 1, "OPERATOR": 2, "ADMIN": 3}
-_PENDING_KEY = "dmx_pending_notifications"
 
 
 class _Dispatcher:
@@ -62,6 +62,8 @@ class _Dispatcher:
 
         def _go() -> None:
             asyncio.ensure_future(self.connections.close_user(user_id))
+            from app.websocket.public_stream import hub
+            asyncio.ensure_future(hub.close_where(user_id=user_id))
         self.loop.call_soon_threadsafe(_go)
 
 
@@ -95,36 +97,9 @@ def notify(db: Session, organization_id: uuid.UUID, category: str, severity: str
     if new_id is None:
         return None
     n = db.get(Notification, new_id)
-    tx = db.get_nested_transaction() or db.get_transaction()
-    db.info.setdefault(_PENDING_KEY, []).append((tx, (view(n), str(organization_id), str(user_id) if user_id else None, min_role)))
+    item = (view(n), str(organization_id), str(user_id) if user_id else None, min_role)
+    after_commit(db, lambda: dispatcher.deliver(*item))
     return n
-
-
-@event.listens_for(Session, "after_commit")
-def _deliver_after_commit(session: Session) -> None:
-    pending = session.info.pop(_PENDING_KEY, None)
-    for tx, item in pending or ():
-        try:
-            dispatcher.deliver(*item)
-        except Exception:  # noqa: BLE001 - delivery is best effort; the row is already stored
-            logger.exception("notification delivery failed")
-
-
-def _within(tx, ancestor) -> bool:
-    while tx is not None:
-        if tx is ancestor:
-            return True
-        tx = tx.parent
-    return False
-
-
-@event.listens_for(Session, "after_soft_rollback")
-def _drop_rolled_back(session: Session, previous_transaction) -> None:
-    """Covers full rollbacks and savepoint rollbacks: a notification created inside
-    the rolled-back (sub)transaction is never pushed."""
-    pending = session.info.get(_PENDING_KEY)
-    if pending:
-        session.info[_PENDING_KEY] = [(tx, item) for tx, item in pending if not _within(tx, previous_transaction)]
 
 
 # ------------------------------------------------------------------ queries

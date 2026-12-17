@@ -42,6 +42,25 @@ class SlidingWindowLimiter:
             self._trim(q, now)
             q.append(now)
 
+    def take(self, key: str, limit: int | None = None) -> tuple[bool, int, float]:
+        """Count one request if it is allowed, atomically.
+
+        Returns (allowed, requests left in the window, seconds until a slot frees up).
+        A refused request is not counted, so a client that keeps retrying recovers
+        as soon as the window has moved on."""
+        limit = limit or self.limit
+        now = time.monotonic()
+        with self._lock:
+            if len(self._hits) > 10_000:  # forget idle keys
+                for k in [k for k, q in self._hits.items() if not q or now - q[-1] > self.window_s]:
+                    del self._hits[k]
+            q = self._hits[key]
+            self._trim(q, now)
+            if len(q) >= limit:
+                return False, 0, max(0.0, self.window_s - (now - q[0]))
+            q.append(now)
+            return True, limit - len(q), max(0.0, self.window_s - (now - q[0]))
+
     def reset(self, key: str | None = None) -> None:
         with self._lock:
             if key is None:
@@ -55,8 +74,13 @@ class SlidingWindowLimiter:
 login_by_ip = SlidingWindowLimiter(30, 60)
 login_failures_by_account = SlidingWindowLimiter(10, 15 * 60)
 invite_by_ip = SlidingWindowLimiter(20, 60)
+# Public API (Sprint 11); the limits themselves come from settings at each call.
+api_by_credential = SlidingWindowLimiter(120, 60)
+api_by_org = SlidingWindowLimiter(600, 60)
+api_sensitive = SlidingWindowLimiter(20, 60)
+api_auth_failures_by_ip = SlidingWindowLimiter(30, 60)
 
 
 def reset_all() -> None:
-    for lim in (login_by_ip, login_failures_by_account, invite_by_ip):
+    for lim in (login_by_ip, login_failures_by_account, invite_by_ip, api_by_credential, api_by_org, api_sensitive, api_auth_failures_by_ip):
         lim.reset()

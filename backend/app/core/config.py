@@ -134,6 +134,21 @@ class Settings(BaseSettings):
     GEOFENCE_AUTO_RTH_HARDWARE: bool = False
     GEOFENCE_MAX_ALT_M: float = 120.0  # regulatory ceiling applied everywhere (AGL, metres)
 
+    # Sprint 11: public API (/api/v1). Requests per minute; counters live in this process.
+    PUBLIC_API_RATE_PER_MIN: int = 120  # per API key / signed-in user (a key can have its own limit)
+    PUBLIC_API_ORG_RATE_PER_MIN: int = 600  # all credentials of one organization together
+    PUBLIC_API_SENSITIVE_PER_MIN: int = 20  # mission control, report generation, key management
+    PUBLIC_API_AUTH_FAILURES_PER_MIN: int = 30  # refused credentials per client address
+    API_KEY_MAX_PER_ORG: int = 50  # active keys
+    # Public WebSocket (/api/v1/stream).
+    STREAM_PING_INTERVAL_S: float = 20.0
+    STREAM_IDLE_TIMEOUT_S: float = 45.0  # no message from the client (a pong is enough) -> closed with 4408
+    STREAM_AUTH_TIMEOUT_S: float = 5.0
+    STREAM_MAX_CONNECTIONS_PER_CREDENTIAL: int = 10
+    STREAM_MAX_CONNECTIONS_PER_ORG: int = 100
+    STREAM_MAX_SUBSCRIPTIONS: int = 50
+    STREAM_QUEUE_MAX: int = 1000  # messages waiting for one slow client
+
     @model_validator(mode="after")
     def _no_dev_secrets_in_production(self) -> "Settings":
         if self.ENVIRONMENT.strip().lower() in ("production", "prod"):

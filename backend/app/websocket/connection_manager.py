@@ -32,6 +32,9 @@ class ConnectionManager:
         self._send_locks: dict[WebSocket, asyncio.Lock] = {}
         self._lock = asyncio.Lock()
         self.dropped = 0
+        # Called with (payload, organization_id) for every organization-wide broadcast,
+        # whether or not a browser is connected (the public stream listens here).
+        self.taps: list = []
 
     async def connect(self, websocket: WebSocket, organization_id: str | None = None, user_id: str | None = None,
                       role: str | None = None) -> None:
@@ -61,6 +64,12 @@ class ConnectionManager:
                              roles: set[str] | frozenset[str] | None = None) -> None:
         """Send to every client, or only to `organization_id`'s clients when given;
         optionally only to one user and/or to sockets whose role is in `roles`."""
+        if user_id is None and roles is None:
+            for tap in self.taps:
+                try:
+                    tap(payload, organization_id)
+                except Exception:  # noqa: BLE001 - a listener must not break the web app's stream
+                    logger.exception("broadcast listener failed")
         if not self._connections:
             return
         message = json.dumps(payload, default=str)

@@ -1,0 +1,6673 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Drone MatrX API",
+    "description": "\nREST API for applications that work with a Drone MatrX organization: missions, fleet, detections and reports.\n\n**Authentication.** Send an API key in `X-API-Key`, or a user's access token in `Authorization: Bearer`.\nAdministrators create keys in *Settings > API Keys*. Every credential sees only its own organization.\n\n**Responses.** One resource is returned as `{\"data\": {...}}`, a list as `{\"data\": [...], \"pagination\": {...}}`,\nan error as `{\"error\": {\"code\", \"message\", \"details\", \"request_id\"}}`. All times are UTC.\n\n**Limits.** `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` (seconds) describe the credential's\nbudget. A `429` response has `Retry-After`.\n\n**Real aircraft.** This API never commands real aircraft; a person does that in Mission Control.\n\n**Live data.** Telemetry and events are streamed over a WebSocket at `/api/v1/stream` (see the developer documentation).\n",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "/api/v1",
+      "description": "This server"
+    }
+  ],
+  "paths": {
+    "/missions": {
+      "post": {
+        "tags": [
+          "Missions"
+        ],
+        "summary": "Create a mission",
+        "description": "Creates a draft. Any configuration section can be sent now or later with PATCH.\n\nSections build on each other in this order: `template`, `area`, `flight`, `drones`, `constraints`.\nIf a section is refused, the mission is not created.",
+        "operationId": "createMission",
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "UserToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MissionCreateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item_MissionDetailOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or a refused one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential's role lacks the permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The resource is not in a state that allows this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "missions.manage",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR"
+        ],
+        "x-sensitive": false,
+        "x-users-only": false
+      },
+      "get": {
+        "tags": [
+          "Missions"
+        ],
+        "summary": "List missions",
+        "operationId": "listMissions",
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "UserToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "draft",
+                  "planning",
+                  "validating",
+                  "armed",
+                  "active",
+                  "completed",
+                  "aborted"
+                ],
+                "type": "string"
+              },
+              "description": "Repeat the parameter for several values",
+              "title": "Status",
+              "nullable": true
+            },
+            "description": "Repeat the parameter for several values"
+          },
+          {
+            "name": "mission_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "SAR",
+                "AGRI",
+                "INSPECT",
+                "PATROL",
+                "SURVEY",
+                "OTHER"
+              ],
+              "type": "string",
+              "title": "Mission Type",
+              "nullable": true
+            }
+          },
+          {
+            "name": "execution_mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "live",
+                "simulation"
+              ],
+              "type": "string",
+              "title": "Execution Mode",
+              "nullable": true
+            }
+          },
+          {
+            "name": "created_after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "Created After",
+              "nullable": true
+            }
+          },
+          {
+            "name": "created_before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "Created Before",
+              "nullable": true
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "description": "Text in the name",
+              "title": "Q",
+              "nullable": true
+            },
+            "description": "Text in the name"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "description": "`created_at`, `updated_at`, `started_at`, `name`, `status`; `-` for descending",
+              "default": "-created_at",
+              "title": "Sort"
+            },
+            "description": "`created_at`, `updated_at`, `started_at`, `name`, `status`; `-` for descending"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_MissionOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or a refused one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential's role lacks the permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "missions.view",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR",
+          "ANALYST",
+          "OBSERVER"
+        ],
+        "x-sensitive": false,
+        "x-users-only": false
+      }
+    },
+    "/missions/{mission_id}": {
+      "get": {
+        "tags": [
+          "Missions"
+        ],
+        "summary": "Get a mission",
+        "operationId": "getMission",
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "UserToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "mission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Mission Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item_MissionDetailOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or a refused one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential's role lacks the permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in your organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "missions.view",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR",
+          "ANALYST",
+          "OBSERVER"
+        ],
+        "x-sensitive": false,
+        "x-users-only": false
+      },
+      "patch": {
+        "tags": [
+          "Missions"
+        ],
+        "summary": "Update a mission's configuration",
+        "description": "Only the fields that are sent change. Possible until the mission is armed; after a change the mission has to be planned again.",
+        "operationId": "updateMission",
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "UserToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "mission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Mission Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MissionUpdateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item_MissionDetailOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or a refused one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential's role lacks the permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in your organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The resource is not in a state that allows this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "missions.manage",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR"
+        ],
+        "x-sensitive": false,
+        "x-users-only": false
+      }
+    },
+    "/missions/{mission_id}/plan": {
+      "post": {
+        "tags": [
+          "Missions"
+        ],
+        "summary": "Plan and validate a mission",
+        "description": "Splits the area into tasks, assigns them to the drones and checks the result\n(no-fly zones, battery, altitude). `ready: true` means the mission can be started.\nFlight and constraint sections that were never sent are filled with their defaults.",
+        "operationId": "planMission",
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "UserToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "mission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Mission Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item_PlanOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or a refused one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential's role lacks the permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in your organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The resource is not in a state that allows this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "missions.manage",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR"
+        ],
+        "x-sensitive": true,
+        "x-users-only": false
+      }
+    },
+    "/missions/{mission_id}/start": {
+      "post": {
+        "tags": [
+          "Missions"
+        ],
+        "summary": "Start a mission",
+        "description": "The mission must have been planned (`ready: true`). The checks run again before launch.\n\n* **Simulation missions** start in the background: follow `execution_state` in the\n  mission status, or the `mission.started` event.\n* **Live missions** become `active`. A mission with real aircraft is refused with\n  `HUMAN_APPROVAL_REQUIRED`: a person launches those from the app.",
+        "operationId": "startMission",
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "UserToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "mission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Mission Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/StartIn"
+                  }
+                ],
+                "title": "Body",
+                "nullable": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item_ActionOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or a refused one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential's role lacks the permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in your organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The resource is not in a state that allows this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A backing service is unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "missions.manage",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR"
+        ],
+        "x-sensitive": true,
+        "x-users-only": false
+      }
+    },
+    "/missions/{mission_id}/pause": {
+      "post": {
+        "tags": [
+          "Missions"
+        ],
+        "summary": "Pause a mission",
+        "description": "Simulation: the whole simulated world stops. Live: every assigned drone that is flying is told to hold its position.\n`status` stays `active`; `execution_state` becomes `paused` once telemetry confirms it.",
+        "operationId": "pauseMission",
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "UserToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "mission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Mission Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ReasonIn"
+                  }
+                ],
+                "title": "Body",
+                "nullable": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item_ActionOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or a refused one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential's role lacks the permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in your organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The resource is not in a state that allows this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A backing service is unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "missions.manage",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR"
+        ],
+        "x-sensitive": true,
+        "x-users-only": false
+      }
+    },
+    "/missions/{mission_id}/resume": {
+      "post": {
+        "tags": [
+          "Missions"
+        ],
+        "summary": "Resume a paused mission",
+        "description": "Continues where the mission was paused.",
+        "operationId": "resumeMission",
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "UserToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "mission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Mission Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ReasonIn"
+                  }
+                ],
+                "title": "Body",
+                "nullable": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item_ActionOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or a refused one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential's role lacks the permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in your organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The resource is not in a state that allows this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A backing service is unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "missions.manage",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR"
+        ],
+        "x-sensitive": true,
+        "x-users-only": false
+      }
+    },
+    "/missions/{mission_id}/cancel": {
+      "post": {
+        "tags": [
+          "Missions"
+        ],
+        "summary": "Cancel a mission",
+        "description": "Final: the mission becomes `aborted` and cannot be started again. A running simulation is stopped;\ndrones of an active live mission are told to return to launch.",
+        "operationId": "cancelMission",
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "UserToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "mission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Mission Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ReasonIn"
+                  }
+                ],
+                "title": "Body",
+                "nullable": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item_ActionOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or a refused one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential's role lacks the permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in your organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The resource is not in a state that allows this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A backing service is unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "missions.manage",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR"
+        ],
+        "x-sensitive": true,
+        "x-users-only": false
+      }
+    },
+    "/missions/{mission_id}/status": {
+      "get": {
+        "tags": [
+          "Missions"
+        ],
+        "summary": "Get a mission's live status",
+        "description": "What the mission is doing now, with the progress of every assigned drone.",
+        "operationId": "missionStatus",
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "UserToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "mission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Mission Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item_MissionStatusOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or a refused one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential's role lacks the permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in your organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "missions.view",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR",
+          "ANALYST",
+          "OBSERVER"
+        ],
+        "x-sensitive": false,
+        "x-users-only": false
+      }
+    },
+    "/missions/{mission_id}/events": {
+      "get": {
+        "tags": [
+          "Missions"
+        ],
+        "summary": "List a mission's recorded events",
+        "description": "Oldest first, in the same format as the WebSocket stream and with the same ids.\n`drone.connected`, `drone.disconnected` and collision-avoidance alerts exist only on the stream.",
+        "operationId": "missionEvents",
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "UserToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "mission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Mission Id"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Only events after this time: use it to catch up after a reconnect",
+              "title": "After",
+              "nullable": true
+            },
+            "description": "Only events after this time: use it to catch up after a reconnect"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_MissionEventOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or a refused one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential's role lacks the permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in your organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "missions.view",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR",
+          "ANALYST",
+          "OBSERVER"
+        ],
+        "x-sensitive": false,
+        "x-users-only": false
+      }
+    },
+    "/fleet": {
+      "get": {
+        "tags": [
+          "Fleet"
+        ],
+        "summary": "Get the fleet summary",
+        "description": "Counts and battery levels of all active drones.",
+        "operationId": "getFleet",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item_FleetOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or a refused one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential's role lacks the permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "UserToken": []
+          }
+        ],
+        "x-permission": "fleet.view",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR",
+          "ANALYST",
+          "OBSERVER"
+        ],
+        "x-sensitive": false,
+        "x-users-only": false
+      }
+    },
+    "/fleet/health": {
+      "get": {
+        "tags": [
+          "Fleet"
+        ],
+        "summary": "Get the fleet health",
+        "description": "`critical` if any issue is critical, `degraded` if there are only warnings.\nDrones that are simply parked and switched off are not an issue.",
+        "operationId": "fleetHealth",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item_FleetHealthOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or a refused one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential's role lacks the permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "UserToken": []
+          }
+        ],
+        "x-permission": "fleet.view",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR",
+          "ANALYST",
+          "OBSERVER"
+        ],
+        "x-sensitive": false,
+        "x-users-only": false
+      }
+    },
+    "/drones": {
+      "get": {
+        "tags": [
+          "Drones"
+        ],
+        "summary": "List registered drones",
+        "operationId": "listDrones",
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "UserToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "online",
+                  "offline",
+                  "active",
+                  "maintenance",
+                  "warning",
+                  "critical"
+                ],
+                "type": "string"
+              },
+              "description": "Repeat the parameter for several values",
+              "title": "Status",
+              "nullable": true
+            },
+            "description": "Repeat the parameter for several values"
+          },
+          {
+            "name": "connection_status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "connected",
+                "stale",
+                "offline",
+                "no_telemetry"
+              ],
+              "type": "string",
+              "title": "Connection Status",
+              "nullable": true
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hardware",
+                "simulated",
+                "demo"
+              ],
+              "type": "string",
+              "title": "Kind",
+              "nullable": true
+            }
+          },
+          {
+            "name": "max_battery",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 100.0,
+              "minimum": 0.0,
+              "description": "Only drones at or below this battery level",
+              "title": "Max Battery",
+              "nullable": true
+            },
+            "description": "Only drones at or below this battery level"
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "description": "Text in the name, UIN or model",
+              "title": "Q",
+              "nullable": true
+            },
+            "description": "Text in the name, UIN or model"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "description": "`name`, `battery`, `status`, `last_telemetry_at`; `-` for descending",
+              "default": "name",
+              "title": "Sort"
+            },
+            "description": "`name`, `battery`, `status`, `last_telemetry_at`; `-` for descending"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_DroneOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or a refused one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential's role lacks the permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "fleet.view",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR",
+          "ANALYST",
+          "OBSERVER"
+        ],
+        "x-sensitive": false,
+        "x-users-only": false
+      }
+    },
+    "/drones/{drone_id}": {
+      "get": {
+        "tags": [
+          "Drones"
+        ],
+        "summary": "Get a drone",
+        "operationId": "getDrone",
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "UserToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "drone_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Drone Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item_DroneDetailOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or a refused one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential's role lacks the permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in your organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "fleet.view",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR",
+          "ANALYST",
+          "OBSERVER"
+        ],
+        "x-sensitive": false,
+        "x-users-only": false
+      }
+    },
+    "/drones/{drone_id}/telemetry": {
+      "get": {
+        "tags": [
+          "Drones"
+        ],
+        "summary": "Get the latest telemetry",
+        "description": "The newest known values. Check `connection_status` and `age_s` before using them as a current position.",
+        "operationId": "latestTelemetry",
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "UserToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "drone_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Drone Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item_TelemetryOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or a refused one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential's role lacks the permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in your organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "fleet.view",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR",
+          "ANALYST",
+          "OBSERVER"
+        ],
+        "x-sensitive": false,
+        "x-users-only": false
+      }
+    },
+    "/drones/{drone_id}/telemetry/history": {
+      "get": {
+        "tags": [
+          "Drones"
+        ],
+        "summary": "Get recorded telemetry",
+        "description": "Windows of at most 24 hours. Longer recordings are thinned out evenly to `max_points`; the first and last samples are always kept.",
+        "operationId": "telemetryHistory",
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "UserToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "drone_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Drone Id"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Default: one hour before `end`",
+              "title": "Start",
+              "nullable": true
+            },
+            "description": "Default: one hour before `end`"
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Default: now",
+              "title": "End",
+              "nullable": true
+            },
+            "description": "Default: now"
+          },
+          {
+            "name": "max_points",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 5000,
+              "minimum": 2,
+              "default": 1000,
+              "title": "Max Points"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item_TelemetryHistory_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or a refused one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential's role lacks the permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in your organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "fleet.view",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR",
+          "ANALYST",
+          "OBSERVER"
+        ],
+        "x-sensitive": false,
+        "x-users-only": false
+      }
+    },
+    "/detections": {
+      "get": {
+        "tags": [
+          "Detections"
+        ],
+        "summary": "List detections",
+        "operationId": "listDetections",
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "UserToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "mission_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Mission Id",
+              "nullable": true
+            }
+          },
+          {
+            "name": "drone_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Drone Id",
+              "nullable": true
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "description": "Label, for example `person`",
+              "title": "Type",
+              "nullable": true
+            },
+            "description": "Label, for example `person`"
+          },
+          {
+            "name": "review_status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "pending",
+                "accepted",
+                "rejected"
+              ],
+              "type": "string",
+              "title": "Review Status",
+              "nullable": true
+            }
+          },
+          {
+            "name": "min_confidence",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "title": "Min Confidence",
+              "nullable": true
+            }
+          },
+          {
+            "name": "detected_after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "Detected After",
+              "nullable": true
+            }
+          },
+          {
+            "name": "detected_before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "Detected Before",
+              "nullable": true
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "description": "`detected_at`, `confidence`, `type`; `-` for descending",
+              "default": "-detected_at",
+              "title": "Sort"
+            },
+            "description": "`detected_at`, `confidence`, `type`; `-` for descending"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_DetectionOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or a refused one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential's role lacks the permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "missions.view",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR",
+          "ANALYST",
+          "OBSERVER"
+        ],
+        "x-sensitive": false,
+        "x-users-only": false
+      }
+    },
+    "/detections/{detection_id}": {
+      "get": {
+        "tags": [
+          "Detections"
+        ],
+        "summary": "Get a detection",
+        "operationId": "getDetection",
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "UserToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "detection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Detection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item_DetectionDetailOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or a refused one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential's role lacks the permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in your organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "missions.view",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR",
+          "ANALYST",
+          "OBSERVER"
+        ],
+        "x-sensitive": false,
+        "x-users-only": false
+      }
+    },
+    "/detections/{detection_id}/media": {
+      "get": {
+        "tags": [
+          "Detections"
+        ],
+        "summary": "Download a detection's image",
+        "operationId": "detectionMedia",
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "UserToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "detection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Detection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The image",
+            "content": {
+              "image/png": {},
+              "image/jpeg": {}
+            }
+          },
+          "401": {
+            "description": "No credential, or a refused one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential's role lacks the permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in your organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "missions.view",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR",
+          "ANALYST",
+          "OBSERVER"
+        ],
+        "x-sensitive": false,
+        "x-users-only": false
+      }
+    },
+    "/missions/{mission_id}/reports": {
+      "post": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Generate a mission report",
+        "description": "Runs in the background: poll the report until `status` is `completed`.\nThe mission must have been started at least once.",
+        "operationId": "createReport",
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "UserToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "mission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Mission Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ReportIn"
+                  }
+                ],
+                "title": "Body",
+                "nullable": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item_ReportOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or a refused one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential's role lacks the permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in your organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The resource is not in a state that allows this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "reports.create",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR",
+          "ANALYST"
+        ],
+        "x-sensitive": true,
+        "x-users-only": false
+      },
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "List a mission's reports",
+        "operationId": "missionReports",
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "UserToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "mission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Mission Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ReportOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or a refused one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential's role lacks the permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in your organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "missions.view",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR",
+          "ANALYST",
+          "OBSERVER"
+        ],
+        "x-sensitive": false,
+        "x-users-only": false
+      }
+    },
+    "/reports": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "List reports",
+        "operationId": "listReports",
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "UserToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "mission_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Mission Id",
+              "nullable": true
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "queued",
+                "running",
+                "completed",
+                "failed",
+                "cancelled"
+              ],
+              "type": "string",
+              "title": "Status",
+              "nullable": true
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "description": "`created_at`, `completed_at`, `status`; `-` for descending",
+              "default": "-created_at",
+              "title": "Sort"
+            },
+            "description": "`created_at`, `completed_at`, `status`; `-` for descending"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ReportOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or a refused one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential's role lacks the permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "missions.view",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR",
+          "ANALYST",
+          "OBSERVER"
+        ],
+        "x-sensitive": false,
+        "x-users-only": false
+      }
+    },
+    "/reports/{report_id}": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Get a report",
+        "operationId": "getReport",
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "UserToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Report Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item_ReportOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or a refused one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential's role lacks the permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in your organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "missions.view",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR",
+          "ANALYST",
+          "OBSERVER"
+        ],
+        "x-sensitive": false,
+        "x-users-only": false
+      }
+    },
+    "/reports/{report_id}/download": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Download a report",
+        "description": "Needs the role ANALYST or higher. Every download is recorded in the audit log.",
+        "operationId": "downloadReport",
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "UserToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Report Id"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "pdf",
+                "json"
+              ],
+              "type": "string",
+              "description": "Ignored when `file` is given",
+              "default": "pdf",
+              "title": "Format"
+            },
+            "description": "Ignored when `file` is given"
+          },
+          {
+            "name": "file",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 80,
+              "description": "Exact name from `files`, for example one of the CSV tables",
+              "title": "File",
+              "nullable": true
+            },
+            "description": "Exact name from `files`, for example one of the CSV tables"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file",
+            "content": {
+              "application/pdf": {},
+              "application/json": {},
+              "text/csv": {}
+            }
+          },
+          "401": {
+            "description": "No credential, or a refused one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential's role lacks the permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in your organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The resource is not in a state that allows this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A backing service is unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "reports.create",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR",
+          "ANALYST"
+        ],
+        "x-sensitive": false,
+        "x-users-only": false
+      }
+    },
+    "/me": {
+      "get": {
+        "tags": [
+          "API keys"
+        ],
+        "summary": "Describe the calling credential",
+        "description": "A good first request: shows which organization and role the credential acts for.",
+        "operationId": "whoAmI",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item_WhoAmIOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or a refused one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential's role lacks the permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "UserToken": []
+          }
+        ]
+      }
+    },
+    "/api-keys": {
+      "post": {
+        "tags": [
+          "API keys"
+        ],
+        "summary": "Create an API key",
+        "description": "Needs the token of an administrator; an API key cannot create keys. The full key is in this response only.",
+        "operationId": "createKey",
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "UserToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiKeyCreateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item_ApiKeyCreatedOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or a refused one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential's role lacks the permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The resource is not in a state that allows this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "api_keys.manage",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "x-sensitive": true,
+        "x-users-only": true
+      },
+      "get": {
+        "tags": [
+          "API keys"
+        ],
+        "summary": "List API keys",
+        "description": "Newest first. The secret part of a key is never returned.",
+        "operationId": "listKeys",
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "UserToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "active",
+                "inactive"
+              ],
+              "type": "string",
+              "description": "`inactive`: revoked or expired",
+              "title": "State",
+              "nullable": true
+            },
+            "description": "`inactive`: revoked or expired"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ApiKeyOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or a refused one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential's role lacks the permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "api_keys.manage",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "x-sensitive": false,
+        "x-users-only": true
+      }
+    },
+    "/api-keys/{key_id}": {
+      "get": {
+        "tags": [
+          "API keys"
+        ],
+        "summary": "Get an API key",
+        "operationId": "getKey",
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "UserToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "key_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Key Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item_ApiKeyOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or a refused one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential's role lacks the permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in your organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "api_keys.manage",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "x-sensitive": false,
+        "x-users-only": true
+      },
+      "delete": {
+        "tags": [
+          "API keys"
+        ],
+        "summary": "Revoke an API key",
+        "description": "Takes effect at once: the next request is refused and open WebSocket streams of the key are closed. Cannot be undone.",
+        "operationId": "revokeKey",
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "UserToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "key_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Key Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item_ApiKeyOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or a refused one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential's role lacks the permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in your organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "api_keys.manage",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "x-sensitive": true,
+        "x-users-only": true
+      }
+    },
+    "/api-keys/{key_id}/rotate": {
+      "post": {
+        "tags": [
+          "API keys"
+        ],
+        "summary": "Rotate an API key",
+        "description": "Issues a replacement with the same name, role, limit and lifetime. With `overlap_hours` the old key keeps working that long,\nso that clients can be switched over without an interruption.",
+        "operationId": "rotateKey",
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "UserToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "key_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Key Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/RotateIn"
+                  }
+                ],
+                "title": "Body",
+                "nullable": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item_ApiKeyCreatedOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or a refused one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential's role lacks the permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in your organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The resource is not in a state that allows this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "api_keys.manage",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "x-sensitive": true,
+        "x-users-only": true
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ActionOut": {
+        "properties": {
+          "mission_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Mission Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "planning",
+              "validating",
+              "armed",
+              "active",
+              "completed",
+              "aborted"
+            ],
+            "title": "Status"
+          },
+          "execution_state": {
+            "type": "string",
+            "enum": [
+              "not_started",
+              "starting",
+              "running",
+              "paused",
+              "finished",
+              "failed"
+            ],
+            "title": "Execution State"
+          },
+          "simulation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Simulation Id",
+            "nullable": true
+          },
+          "commands": {
+            "items": {
+              "$ref": "#/components/schemas/CommandResult"
+            },
+            "type": "array",
+            "title": "Commands",
+            "description": "Live missions: what each drone answered",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "mission_id",
+          "status",
+          "execution_state"
+        ],
+        "title": "ActionOut"
+      },
+      "ApiKeyCreateIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Name"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "OPERATOR",
+              "ANALYST",
+              "OBSERVER"
+            ],
+            "title": "Role",
+            "description": "What the key may do. A key can never be ADMIN.",
+            "default": "OBSERVER"
+          },
+          "expires_in_days": {
+            "type": "integer",
+            "maximum": 730.0,
+            "minimum": 1.0,
+            "title": "Expires In Days",
+            "description": "null: the key does not expire",
+            "default": 90,
+            "nullable": true
+          },
+          "rate_limit_per_min": {
+            "type": "integer",
+            "maximum": 6000.0,
+            "minimum": 1.0,
+            "title": "Rate Limit Per Min",
+            "description": "null: the server default",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "ApiKeyCreateIn",
+        "example": {
+          "expires_in_days": 90,
+          "name": "Weather integration",
+          "role": "OBSERVER"
+        }
+      },
+      "ApiKeyCreatedOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "prefix": {
+            "type": "string",
+            "title": "Prefix",
+            "description": "Public part of the key, to recognise it"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "active",
+              "revoked",
+              "expired",
+              "owner_inactive"
+            ],
+            "title": "State"
+          },
+          "owner_email": {
+            "type": "string",
+            "title": "Owner Email",
+            "nullable": true
+          },
+          "rate_limit_per_min": {
+            "type": "integer",
+            "title": "Rate Limit Per Min"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At",
+            "nullable": true
+          },
+          "revoked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Revoked At",
+            "nullable": true
+          },
+          "last_used_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Used At",
+            "nullable": true
+          },
+          "request_count": {
+            "type": "integer",
+            "title": "Request Count"
+          },
+          "rotated_from_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Rotated From Id",
+            "nullable": true
+          },
+          "api_key": {
+            "type": "string",
+            "title": "Api Key",
+            "description": "The full key. It is returned only here and cannot be shown again."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "prefix",
+          "role",
+          "state",
+          "owner_email",
+          "rate_limit_per_min",
+          "created_at",
+          "expires_at",
+          "revoked_at",
+          "last_used_at",
+          "request_count",
+          "rotated_from_id",
+          "api_key"
+        ],
+        "title": "ApiKeyCreatedOut"
+      },
+      "ApiKeyOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "prefix": {
+            "type": "string",
+            "title": "Prefix",
+            "description": "Public part of the key, to recognise it"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "active",
+              "revoked",
+              "expired",
+              "owner_inactive"
+            ],
+            "title": "State"
+          },
+          "owner_email": {
+            "type": "string",
+            "title": "Owner Email",
+            "nullable": true
+          },
+          "rate_limit_per_min": {
+            "type": "integer",
+            "title": "Rate Limit Per Min"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At",
+            "nullable": true
+          },
+          "revoked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Revoked At",
+            "nullable": true
+          },
+          "last_used_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Used At",
+            "nullable": true
+          },
+          "request_count": {
+            "type": "integer",
+            "title": "Request Count"
+          },
+          "rotated_from_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Rotated From Id",
+            "nullable": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "prefix",
+          "role",
+          "state",
+          "owner_email",
+          "rate_limit_per_min",
+          "created_at",
+          "expires_at",
+          "revoked_at",
+          "last_used_at",
+          "request_count",
+          "rotated_from_id"
+        ],
+        "title": "ApiKeyOut"
+      },
+      "AssignmentOut": {
+        "properties": {
+          "drone_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Drone Id",
+            "nullable": true
+          },
+          "drone_name": {
+            "type": "string",
+            "title": "Drone Name"
+          },
+          "task_count": {
+            "type": "integer",
+            "title": "Task Count"
+          },
+          "distance_m": {
+            "type": "number",
+            "title": "Distance M"
+          },
+          "duration_s": {
+            "type": "number",
+            "title": "Duration S"
+          },
+          "battery_end_pct": {
+            "type": "number",
+            "title": "Battery End Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "drone_id",
+          "drone_name",
+          "task_count",
+          "distance_m",
+          "duration_s",
+          "battery_end_pct"
+        ],
+        "title": "AssignmentOut"
+      },
+      "BatterySummary": {
+        "properties": {
+          "average": {
+            "type": "number",
+            "title": "Average",
+            "nullable": true
+          },
+          "minimum": {
+            "type": "number",
+            "title": "Minimum",
+            "nullable": true
+          },
+          "below_threshold": {
+            "type": "integer",
+            "title": "Below Threshold",
+            "description": "Drones at or below the organization's low-battery threshold"
+          },
+          "threshold": {
+            "type": "number",
+            "title": "Threshold"
+          }
+        },
+        "type": "object",
+        "required": [
+          "average",
+          "minimum",
+          "below_threshold",
+          "threshold"
+        ],
+        "title": "BatterySummary"
+      },
+      "CheckOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "error",
+              "warning",
+              "info"
+            ],
+            "title": "Severity"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "severity",
+          "message"
+        ],
+        "title": "CheckOut"
+      },
+      "CommandResult": {
+        "properties": {
+          "drone_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Drone Id"
+          },
+          "drone_name": {
+            "type": "string",
+            "title": "Drone Name"
+          },
+          "command": {
+            "type": "string",
+            "title": "Command"
+          },
+          "accepted": {
+            "type": "boolean",
+            "title": "Accepted"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "nullable": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "drone_id",
+          "drone_name",
+          "command",
+          "accepted"
+        ],
+        "title": "CommandResult"
+      },
+      "ConstraintsStep": {
+        "properties": {
+          "min_battery_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 10.0,
+            "title": "Min Battery Pct",
+            "description": "Minimum battery to launch",
+            "default": 40
+          },
+          "max_flight_time_min": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": 1.0,
+            "title": "Max Flight Time Min",
+            "nullable": true
+          },
+          "max_range_km": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.1,
+            "title": "Max Range Km",
+            "nullable": true
+          },
+          "max_tasks_per_drone": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Max Tasks Per Drone",
+            "default": 15
+          },
+          "geofence_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Geofence Ids",
+            "description": "Inclusion/exclusion zones to enforce (NFZs always are)"
+          },
+          "link_loss_policy": {
+            "type": "string",
+            "enum": [
+              "RTH",
+              "HOLD",
+              "CONTINUE",
+              "LAND"
+            ],
+            "title": "Link Loss Policy",
+            "default": "RTH"
+          },
+          "accept_unassigned": {
+            "type": "boolean",
+            "title": "Accept Unassigned",
+            "default": false
+          },
+          "inspection_points": {
+            "items": {
+              "$ref": "#/components/schemas/InspectionPoint"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Inspection Points"
+          },
+          "custom_waypoints": {
+            "items": {
+              "$ref": "#/components/schemas/CustomWaypoint"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "title": "Custom Waypoints"
+          },
+          "algorithm": {
+            "type": "string",
+            "title": "Algorithm",
+            "default": "cbba"
+          }
+        },
+        "type": "object",
+        "title": "ConstraintsStep"
+      },
+      "CustomWaypoint": {
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Longitude"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Label",
+            "nullable": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "latitude",
+          "longitude"
+        ],
+        "title": "CustomWaypoint"
+      },
+      "DetectionDetailOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "mission_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Mission Id",
+            "nullable": true
+          },
+          "drone_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Drone Id",
+            "nullable": true
+          },
+          "drone_name": {
+            "type": "string",
+            "title": "Drone Name",
+            "nullable": true
+          },
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "description": "Label reported by the model"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider",
+            "description": "What produced it: a model, the simulator's detector, or `test_fixture`"
+          },
+          "test_fixture": {
+            "type": "boolean",
+            "title": "Test Fixture",
+            "description": "True for generated test data, which is never a real sighting"
+          },
+          "latitude": {
+            "type": "number",
+            "title": "Latitude",
+            "nullable": true
+          },
+          "longitude": {
+            "type": "number",
+            "title": "Longitude",
+            "nullable": true
+          },
+          "detected_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Detected At"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Received At",
+            "nullable": true
+          },
+          "review_status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "accepted",
+              "rejected"
+            ],
+            "title": "Review Status"
+          },
+          "media": {
+            "items": {
+              "$ref": "#/components/schemas/MediaOut"
+            },
+            "type": "array",
+            "title": "Media"
+          },
+          "bounding_box": {
+            "type": "object",
+            "title": "Bounding Box"
+          },
+          "location_error": {
+            "type": "string",
+            "title": "Location Error",
+            "nullable": true
+          },
+          "reviewed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Reviewed At",
+            "nullable": true
+          },
+          "reject_reason": {
+            "type": "string",
+            "title": "Reject Reason",
+            "nullable": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "mission_id",
+          "drone_id",
+          "drone_name",
+          "type",
+          "confidence",
+          "provider",
+          "test_fixture",
+          "latitude",
+          "longitude",
+          "detected_at",
+          "received_at",
+          "review_status",
+          "media",
+          "bounding_box",
+          "location_error",
+          "reviewed_at",
+          "reject_reason"
+        ],
+        "title": "DetectionDetailOut"
+      },
+      "DetectionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "mission_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Mission Id",
+            "nullable": true
+          },
+          "drone_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Drone Id",
+            "nullable": true
+          },
+          "drone_name": {
+            "type": "string",
+            "title": "Drone Name",
+            "nullable": true
+          },
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "description": "Label reported by the model"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider",
+            "description": "What produced it: a model, the simulator's detector, or `test_fixture`"
+          },
+          "test_fixture": {
+            "type": "boolean",
+            "title": "Test Fixture",
+            "description": "True for generated test data, which is never a real sighting"
+          },
+          "latitude": {
+            "type": "number",
+            "title": "Latitude",
+            "nullable": true
+          },
+          "longitude": {
+            "type": "number",
+            "title": "Longitude",
+            "nullable": true
+          },
+          "detected_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Detected At"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Received At",
+            "nullable": true
+          },
+          "review_status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "accepted",
+              "rejected"
+            ],
+            "title": "Review Status"
+          },
+          "media": {
+            "items": {
+              "$ref": "#/components/schemas/MediaOut"
+            },
+            "type": "array",
+            "title": "Media"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "mission_id",
+          "drone_id",
+          "drone_name",
+          "type",
+          "confidence",
+          "provider",
+          "test_fixture",
+          "latitude",
+          "longitude",
+          "detected_at",
+          "received_at",
+          "review_status",
+          "media"
+        ],
+        "title": "DetectionOut"
+      },
+      "DroneDetailOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "fleet_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Fleet Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "uin": {
+            "type": "string",
+            "title": "Uin",
+            "nullable": true
+          },
+          "vehicle_type": {
+            "type": "string",
+            "title": "Vehicle Type"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "firmware": {
+            "type": "string",
+            "title": "Firmware"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "hardware",
+              "simulated",
+              "demo"
+            ],
+            "title": "Kind",
+            "description": "demo: moved by the built-in kinematic simulator"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "connection_status": {
+            "type": "string",
+            "enum": [
+              "connected",
+              "stale",
+              "offline",
+              "no_telemetry"
+            ],
+            "title": "Connection Status"
+          },
+          "battery": {
+            "type": "number",
+            "title": "Battery"
+          },
+          "mission_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Mission Id",
+            "nullable": true
+          },
+          "last_telemetry_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Telemetry At",
+            "nullable": true
+          },
+          "max_speed_mps": {
+            "type": "number",
+            "title": "Max Speed Mps"
+          },
+          "endurance_minutes": {
+            "type": "number",
+            "title": "Endurance Minutes"
+          },
+          "total_flight_hours": {
+            "type": "number",
+            "title": "Total Flight Hours"
+          },
+          "battery_cycles": {
+            "type": "integer",
+            "title": "Battery Cycles"
+          },
+          "payloads": {
+            "items": {
+              "$ref": "#/components/schemas/PayloadOut"
+            },
+            "type": "array",
+            "title": "Payloads"
+          },
+          "registered_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Registered At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "fleet_id",
+          "name",
+          "uin",
+          "vehicle_type",
+          "model",
+          "firmware",
+          "kind",
+          "status",
+          "connection_status",
+          "battery",
+          "mission_id",
+          "last_telemetry_at",
+          "max_speed_mps",
+          "endurance_minutes",
+          "total_flight_hours",
+          "battery_cycles",
+          "payloads",
+          "registered_at"
+        ],
+        "title": "DroneDetailOut"
+      },
+      "DroneOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "fleet_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Fleet Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "uin": {
+            "type": "string",
+            "title": "Uin",
+            "nullable": true
+          },
+          "vehicle_type": {
+            "type": "string",
+            "title": "Vehicle Type"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "firmware": {
+            "type": "string",
+            "title": "Firmware"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "hardware",
+              "simulated",
+              "demo"
+            ],
+            "title": "Kind",
+            "description": "demo: moved by the built-in kinematic simulator"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "connection_status": {
+            "type": "string",
+            "enum": [
+              "connected",
+              "stale",
+              "offline",
+              "no_telemetry"
+            ],
+            "title": "Connection Status"
+          },
+          "battery": {
+            "type": "number",
+            "title": "Battery"
+          },
+          "mission_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Mission Id",
+            "nullable": true
+          },
+          "last_telemetry_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Telemetry At",
+            "nullable": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "fleet_id",
+          "name",
+          "uin",
+          "vehicle_type",
+          "model",
+          "firmware",
+          "kind",
+          "status",
+          "connection_status",
+          "battery",
+          "mission_id",
+          "last_telemetry_at"
+        ],
+        "title": "DroneOut"
+      },
+      "DroneSelection": {
+        "properties": {
+          "drone_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "Drone Ids",
+            "description": "Drones of your fleet to assign",
+            "nullable": true
+          },
+          "simulated_count": {
+            "type": "integer",
+            "maximum": 16.0,
+            "minimum": 1.0,
+            "title": "Simulated Count",
+            "description": "Simulation missions: let the platform place this many simulated drones on the area",
+            "nullable": true
+          },
+          "required_sensors": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "camera",
+                "thermal",
+                "lidar",
+                "multispectral",
+                "sprayer",
+                "custom"
+              ]
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Required Sensors",
+            "description": "Default: the sensors of the template",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DroneSelection"
+      },
+      "ErrorBody": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "example": "MISSION_NOT_FOUND"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "example": "Mission not found"
+          },
+          "details": {
+            "title": "Details"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "nullable": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorBody"
+      },
+      "ErrorOut": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        },
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "title": "ErrorOut"
+      },
+      "FleetHealthOut": {
+        "properties": {
+          "fleet_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Fleet Id"
+          },
+          "health": {
+            "type": "string",
+            "enum": [
+              "healthy",
+              "degraded",
+              "critical"
+            ],
+            "title": "Health"
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Checked At"
+          },
+          "drones_checked": {
+            "type": "integer",
+            "title": "Drones Checked",
+            "description": "Drones that are connected, on a mission, or in a critical state"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/FleetIssue"
+            },
+            "type": "array",
+            "title": "Issues"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fleet_id",
+          "health",
+          "checked_at",
+          "drones_checked",
+          "issues"
+        ],
+        "title": "FleetHealthOut"
+      },
+      "FleetIssue": {
+        "properties": {
+          "drone_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Drone Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "warning",
+              "critical"
+            ],
+            "title": "Severity"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "CRITICAL_STATUS",
+              "TELEMETRY_STALE",
+              "LOW_BATTERY",
+              "IN_MAINTENANCE"
+            ],
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "drone_id",
+          "name",
+          "severity",
+          "code",
+          "message"
+        ],
+        "title": "FleetIssue"
+      },
+      "FleetOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "An organization has exactly one fleet; its id is the organization id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "drones_total": {
+            "type": "integer",
+            "title": "Drones Total"
+          },
+          "by_connection": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "By Connection"
+          },
+          "by_status": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "By Status"
+          },
+          "by_kind": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "By Kind"
+          },
+          "available": {
+            "type": "integer",
+            "title": "Available"
+          },
+          "on_mission": {
+            "type": "integer",
+            "title": "On Mission"
+          },
+          "battery": {
+            "$ref": "#/components/schemas/BatterySummary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "drones_total",
+          "by_connection",
+          "by_status",
+          "by_kind",
+          "available",
+          "on_mission",
+          "battery"
+        ],
+        "title": "FleetOut"
+      },
+      "FlightParams": {
+        "properties": {
+          "altitude_m": {
+            "type": "number",
+            "maximum": 120.0,
+            "minimum": 10.0,
+            "title": "Altitude M",
+            "description": "DGCA limit: 120 m AGL",
+            "default": 60
+          },
+          "altitude_ref": {
+            "type": "string",
+            "enum": [
+              "AGL",
+              "MSL"
+            ],
+            "title": "Altitude Ref",
+            "default": "AGL"
+          },
+          "speed_mps": {
+            "type": "number",
+            "maximum": 25.0,
+            "minimum": 1.0,
+            "title": "Speed Mps",
+            "default": 10
+          },
+          "overlap_pct": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": 0.0,
+            "title": "Overlap Pct",
+            "default": 70
+          },
+          "pattern": {
+            "type": "string",
+            "enum": [
+              "lawnmower",
+              "crosshatch",
+              "sar_cells"
+            ],
+            "title": "Pattern",
+            "default": "lawnmower"
+          },
+          "heading_deg": {
+            "type": "number",
+            "exclusiveMaximum": true,
+            "minimum": 0.0,
+            "maximum": 360.0,
+            "title": "Heading Deg",
+            "description": "Lane bearing lock; null = AOI long axis",
+            "nullable": true
+          },
+          "rth_on_complete": {
+            "type": "boolean",
+            "title": "Rth On Complete",
+            "default": true
+          },
+          "rth_battery_pct": {
+            "type": "number",
+            "maximum": 60.0,
+            "minimum": 10.0,
+            "title": "Rth Battery Pct",
+            "description": "Battery reserve that triggers return-to-home",
+            "default": 25
+          },
+          "priority": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Priority",
+            "default": 2
+          },
+          "lane_spacing_m": {
+            "type": "number",
+            "maximum": 200.0,
+            "minimum": 5.0,
+            "title": "Lane Spacing M",
+            "description": "Explicit lane spacing (agriculture rows); overrides overlap",
+            "nullable": true
+          },
+          "sar_cell_size_m": {
+            "type": "number",
+            "maximum": 800.0,
+            "minimum": 40.0,
+            "title": "Sar Cell Size M",
+            "description": "Search-and-rescue cell size; null = auto",
+            "nullable": true
+          },
+          "turn_behaviour": {
+            "type": "string",
+            "enum": [
+              "coordinated_turn",
+              "stop_and_turn"
+            ],
+            "title": "Turn Behaviour",
+            "default": "coordinated_turn"
+          }
+        },
+        "type": "object",
+        "title": "FlightParams"
+      },
+      "GeoJSONPolygon": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "default": "Polygon",
+            "enum": [
+              "Polygon"
+            ]
+          },
+          "coordinates": {
+            "items": {
+              "items": {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Coordinates",
+            "description": "Array of linear rings, each an array of [lon, lat] positions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "coordinates"
+        ],
+        "title": "GeoJSONPolygon"
+      },
+      "InspectionPoint": {
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Longitude"
+          },
+          "required_sensor": {
+            "type": "string",
+            "enum": [
+              "camera",
+              "thermal",
+              "lidar",
+              "multispectral",
+              "sprayer",
+              "custom"
+            ],
+            "title": "Required Sensor",
+            "nullable": true
+          },
+          "priority": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Priority",
+            "default": 3
+          },
+          "hover_time_s": {
+            "type": "number",
+            "maximum": 900.0,
+            "minimum": 0.0,
+            "title": "Hover Time S",
+            "default": 60
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Label",
+            "nullable": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "latitude",
+          "longitude"
+        ],
+        "title": "InspectionPoint"
+      },
+      "Item_ActionOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ActionOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "Item[ActionOut]"
+      },
+      "Item_ApiKeyCreatedOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ApiKeyCreatedOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "Item[ApiKeyCreatedOut]"
+      },
+      "Item_ApiKeyOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ApiKeyOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "Item[ApiKeyOut]"
+      },
+      "Item_DetectionDetailOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DetectionDetailOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "Item[DetectionDetailOut]"
+      },
+      "Item_DroneDetailOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DroneDetailOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "Item[DroneDetailOut]"
+      },
+      "Item_FleetHealthOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/FleetHealthOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "Item[FleetHealthOut]"
+      },
+      "Item_FleetOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/FleetOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "Item[FleetOut]"
+      },
+      "Item_MissionDetailOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/MissionDetailOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "Item[MissionDetailOut]"
+      },
+      "Item_MissionStatusOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/MissionStatusOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "Item[MissionStatusOut]"
+      },
+      "Item_PlanOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PlanOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "Item[PlanOut]"
+      },
+      "Item_ReportOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ReportOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "Item[ReportOut]"
+      },
+      "Item_TelemetryHistory_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TelemetryHistory"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "Item[TelemetryHistory]"
+      },
+      "Item_TelemetryOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TelemetryOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "Item[TelemetryOut]"
+      },
+      "Item_WhoAmIOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/WhoAmIOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "Item[WhoAmIOut]"
+      },
+      "MediaOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "enum": [
+              "thumbnail"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "title": "Path",
+            "description": "Relative to the API base URL; send the same credential"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "path"
+        ],
+        "title": "MediaOut"
+      },
+      "MissionCreateIn": {
+        "properties": {
+          "area": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoJSONPolygon"
+              }
+            ],
+            "description": "Area of interest: GeoJSON Polygon, [longitude, latitude] in WGS 84",
+            "nullable": true
+          },
+          "template": {
+            "type": "string",
+            "enum": [
+              "survey",
+              "search",
+              "inspection",
+              "mapping",
+              "agriculture",
+              "custom"
+            ],
+            "title": "Template",
+            "description": "Task type; also sets default flight parameters and sensors",
+            "nullable": true
+          },
+          "flight": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FlightParams"
+              }
+            ],
+            "nullable": true
+          },
+          "drones": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DroneSelection"
+              }
+            ],
+            "nullable": true
+          },
+          "constraints": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConstraintsStep"
+              }
+            ],
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "mission_type": {
+            "type": "string",
+            "enum": [
+              "SAR",
+              "AGRI",
+              "INSPECT",
+              "PATROL",
+              "SURVEY",
+              "OTHER"
+            ],
+            "title": "Mission Type",
+            "description": "Default: the type of the template, else OTHER",
+            "nullable": true
+          },
+          "execution_mode": {
+            "type": "string",
+            "enum": [
+              "live",
+              "simulation"
+            ],
+            "title": "Execution Mode",
+            "default": "live"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "MissionCreateIn",
+        "example": {
+          "area": {
+            "coordinates": [
+              [
+                [
+                  72.6412,
+                  23.2138
+                ],
+                [
+                  72.6448,
+                  23.2138
+                ],
+                [
+                  72.6448,
+                  23.2174
+                ],
+                [
+                  72.6412,
+                  23.2174
+                ],
+                [
+                  72.6412,
+                  23.2138
+                ]
+              ]
+            ],
+            "type": "Polygon"
+          },
+          "drones": {
+            "simulated_count": 2
+          },
+          "execution_mode": "simulation",
+          "flight": {
+            "altitude_m": 60,
+            "overlap_pct": 60,
+            "speed_mps": 8
+          },
+          "name": "North field survey",
+          "template": "survey"
+        }
+      },
+      "MissionDetailOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "fleet_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Fleet Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "mission_type": {
+            "type": "string",
+            "enum": [
+              "SAR",
+              "AGRI",
+              "INSPECT",
+              "PATROL",
+              "SURVEY",
+              "OTHER"
+            ],
+            "title": "Mission Type"
+          },
+          "execution_mode": {
+            "type": "string",
+            "enum": [
+              "live",
+              "simulation"
+            ],
+            "title": "Execution Mode"
+          },
+          "template": {
+            "type": "string",
+            "title": "Template",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "planning",
+              "validating",
+              "armed",
+              "active",
+              "completed",
+              "aborted"
+            ],
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At",
+            "nullable": true
+          },
+          "ended_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ended At",
+            "nullable": true
+          },
+          "area": {
+            "type": "object",
+            "title": "Area",
+            "nullable": true
+          },
+          "area_sq_m": {
+            "type": "number",
+            "title": "Area Sq M",
+            "nullable": true
+          },
+          "configuration": {
+            "type": "object",
+            "title": "Configuration",
+            "description": "Saved sections: flight, sensors (assigned drones) and constraints"
+          },
+          "missing_steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Steps",
+            "description": "Sections still needed before the mission can be planned"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "fleet_id",
+          "name",
+          "mission_type",
+          "execution_mode",
+          "template",
+          "status",
+          "created_at",
+          "updated_at",
+          "started_at",
+          "ended_at",
+          "area",
+          "area_sq_m",
+          "configuration",
+          "missing_steps"
+        ],
+        "title": "MissionDetailOut"
+      },
+      "MissionDroneStatus": {
+        "properties": {
+          "drone_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Drone Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "connection_status": {
+            "type": "string",
+            "enum": [
+              "connected",
+              "stale",
+              "offline",
+              "no_telemetry"
+            ],
+            "title": "Connection Status"
+          },
+          "flight_mode": {
+            "type": "string",
+            "title": "Flight Mode",
+            "nullable": true
+          },
+          "battery": {
+            "type": "number",
+            "title": "Battery",
+            "nullable": true
+          },
+          "current_task": {
+            "type": "string",
+            "title": "Current Task",
+            "nullable": true
+          },
+          "tasks_done": {
+            "type": "integer",
+            "title": "Tasks Done"
+          },
+          "tasks_total": {
+            "type": "integer",
+            "title": "Tasks Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "drone_id",
+          "name",
+          "connection_status",
+          "flight_mode",
+          "battery",
+          "current_task",
+          "tasks_done",
+          "tasks_total"
+        ],
+        "title": "MissionDroneStatus"
+      },
+      "MissionEventOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "event": {
+            "type": "string",
+            "title": "Event"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Occurred At"
+          },
+          "mission_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Mission Id",
+            "nullable": true
+          },
+          "drone_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Drone Id",
+            "nullable": true
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "info",
+              "warning",
+              "critical"
+            ],
+            "title": "Severity"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "nullable": true
+          },
+          "data": {
+            "type": "object",
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "event",
+          "occurred_at",
+          "mission_id",
+          "drone_id",
+          "severity",
+          "message",
+          "source",
+          "data"
+        ],
+        "title": "MissionEventOut"
+      },
+      "MissionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "fleet_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Fleet Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "mission_type": {
+            "type": "string",
+            "enum": [
+              "SAR",
+              "AGRI",
+              "INSPECT",
+              "PATROL",
+              "SURVEY",
+              "OTHER"
+            ],
+            "title": "Mission Type"
+          },
+          "execution_mode": {
+            "type": "string",
+            "enum": [
+              "live",
+              "simulation"
+            ],
+            "title": "Execution Mode"
+          },
+          "template": {
+            "type": "string",
+            "title": "Template",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "planning",
+              "validating",
+              "armed",
+              "active",
+              "completed",
+              "aborted"
+            ],
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At",
+            "nullable": true
+          },
+          "ended_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ended At",
+            "nullable": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "fleet_id",
+          "name",
+          "mission_type",
+          "execution_mode",
+          "template",
+          "status",
+          "created_at",
+          "updated_at",
+          "started_at",
+          "ended_at"
+        ],
+        "title": "MissionOut"
+      },
+      "MissionStatusOut": {
+        "properties": {
+          "mission_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Mission Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "planning",
+              "validating",
+              "armed",
+              "active",
+              "completed",
+              "aborted"
+            ],
+            "title": "Status"
+          },
+          "execution_state": {
+            "type": "string",
+            "enum": [
+              "not_started",
+              "starting",
+              "running",
+              "paused",
+              "finished",
+              "failed"
+            ],
+            "title": "Execution State",
+            "description": "What is happening now. `paused` is not a mission status: a paused mission stays `active`."
+          },
+          "simulation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Simulation Id",
+            "nullable": true
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At",
+            "nullable": true
+          },
+          "ended_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ended At",
+            "nullable": true
+          },
+          "tasks_total": {
+            "type": "integer",
+            "title": "Tasks Total"
+          },
+          "tasks_completed": {
+            "type": "integer",
+            "title": "Tasks Completed"
+          },
+          "drones": {
+            "items": {
+              "$ref": "#/components/schemas/MissionDroneStatus"
+            },
+            "type": "array",
+            "title": "Drones"
+          },
+          "error": {
+            "type": "string",
+            "title": "Error",
+            "nullable": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "mission_id",
+          "status",
+          "execution_state",
+          "simulation_id",
+          "started_at",
+          "ended_at",
+          "tasks_total",
+          "tasks_completed",
+          "drones"
+        ],
+        "title": "MissionStatusOut"
+      },
+      "MissionUpdateIn": {
+        "properties": {
+          "area": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoJSONPolygon"
+              }
+            ],
+            "description": "Area of interest: GeoJSON Polygon, [longitude, latitude] in WGS 84",
+            "nullable": true
+          },
+          "template": {
+            "type": "string",
+            "enum": [
+              "survey",
+              "search",
+              "inspection",
+              "mapping",
+              "agriculture",
+              "custom"
+            ],
+            "title": "Template",
+            "description": "Task type; also sets default flight parameters and sensors",
+            "nullable": true
+          },
+          "flight": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FlightParams"
+              }
+            ],
+            "nullable": true
+          },
+          "drones": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DroneSelection"
+              }
+            ],
+            "nullable": true
+          },
+          "constraints": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConstraintsStep"
+              }
+            ],
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name",
+            "nullable": true
+          },
+          "mission_type": {
+            "type": "string",
+            "enum": [
+              "SAR",
+              "AGRI",
+              "INSPECT",
+              "PATROL",
+              "SURVEY",
+              "OTHER"
+            ],
+            "title": "Mission Type",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "MissionUpdateIn",
+        "example": {
+          "flight": {
+            "altitude_m": 50
+          },
+          "name": "North field survey (evening)"
+        }
+      },
+      "Page_ApiKeyOut_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ApiKeyOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "title": "Page[ApiKeyOut]"
+      },
+      "Page_DetectionOut_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/DetectionOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "title": "Page[DetectionOut]"
+      },
+      "Page_DroneOut_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/DroneOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "title": "Page[DroneOut]"
+      },
+      "Page_MissionEventOut_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/MissionEventOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "title": "Page[MissionEventOut]"
+      },
+      "Page_MissionOut_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/MissionOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "title": "Page[MissionOut]"
+      },
+      "Page_ReportOut_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ReportOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "title": "Page[ReportOut]"
+      },
+      "Pagination": {
+        "properties": {
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "total_pages": {
+            "type": "integer",
+            "title": "Total Pages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "page",
+          "page_size",
+          "total",
+          "total_pages"
+        ],
+        "title": "Pagination"
+      },
+      "PayloadOut": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "name",
+          "status"
+        ],
+        "title": "PayloadOut"
+      },
+      "PlanOut": {
+        "properties": {
+          "ready": {
+            "type": "boolean",
+            "title": "Ready",
+            "description": "True when no check failed; the mission can then be started"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "planning",
+              "validating",
+              "armed",
+              "active",
+              "completed",
+              "aborted"
+            ],
+            "title": "Status"
+          },
+          "algorithm": {
+            "type": "string",
+            "title": "Algorithm",
+            "nullable": true
+          },
+          "task_count": {
+            "type": "integer",
+            "title": "Task Count"
+          },
+          "assigned_count": {
+            "type": "integer",
+            "title": "Assigned Count"
+          },
+          "coverage_pct": {
+            "type": "number",
+            "title": "Coverage Pct",
+            "nullable": true
+          },
+          "estimated_duration_s": {
+            "type": "number",
+            "title": "Estimated Duration S",
+            "nullable": true
+          },
+          "assignments": {
+            "items": {
+              "$ref": "#/components/schemas/AssignmentOut"
+            },
+            "type": "array",
+            "title": "Assignments"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/CheckOut"
+            },
+            "type": "array",
+            "title": "Checks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ready",
+          "status",
+          "algorithm",
+          "task_count",
+          "assigned_count",
+          "coverage_pct",
+          "estimated_duration_s",
+          "assignments",
+          "checks"
+        ],
+        "title": "PlanOut"
+      },
+      "ReasonIn": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Reason",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ReasonIn"
+      },
+      "ReportFile": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "content_type": {
+            "type": "string",
+            "title": "Content Type",
+            "nullable": true
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes",
+            "nullable": true
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256",
+            "nullable": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "content_type",
+          "size_bytes",
+          "sha256"
+        ],
+        "title": "ReportFile"
+      },
+      "ReportIn": {
+        "properties": {
+          "sections": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Sections",
+            "description": "Default: every section",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ReportIn"
+      },
+      "ReportOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "mission_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Mission Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "completed",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "progress": {
+            "type": "integer",
+            "title": "Progress"
+          },
+          "sections": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sections"
+          },
+          "data_source": {
+            "type": "string",
+            "title": "Data Source",
+            "description": "What the mission was flown with: simulation, hardware, demo, mixed or none",
+            "nullable": true
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/ReportFile"
+            },
+            "type": "array",
+            "title": "Files"
+          },
+          "error": {
+            "type": "string",
+            "title": "Error",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "completed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Completed At",
+            "nullable": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "mission_id",
+          "status",
+          "progress",
+          "sections",
+          "data_source",
+          "files",
+          "error",
+          "created_at",
+          "completed_at"
+        ],
+        "title": "ReportOut"
+      },
+      "RotateIn": {
+        "properties": {
+          "overlap_hours": {
+            "type": "integer",
+            "maximum": 168.0,
+            "minimum": 0.0,
+            "title": "Overlap Hours",
+            "description": "Keep the old key working this long. 0 revokes it at once.",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RotateIn"
+      },
+      "StartIn": {
+        "properties": {
+          "physics": {
+            "type": "string",
+            "enum": [
+              "gazebo",
+              "sih"
+            ],
+            "title": "Physics",
+            "description": "Simulation missions: full Gazebo world (at most 8 drones), or the lighter PX4 SIH physics, which cannot be paused",
+            "default": "gazebo"
+          },
+          "altitude_layers": {
+            "type": "integer",
+            "maximum": 8.0,
+            "minimum": 1.0,
+            "title": "Altitude Layers",
+            "description": "Simulation missions: spread the fleet over this many altitudes, 10 m apart",
+            "default": 1
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "StartIn"
+      },
+      "TelemetryHistory": {
+        "properties": {
+          "drone_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Drone Id"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End"
+          },
+          "samples": {
+            "type": "integer",
+            "title": "Samples",
+            "description": "Recorded samples in the window, before thinning out to max_points"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/TelemetryPoint"
+            },
+            "type": "array",
+            "title": "Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "drone_id",
+          "start",
+          "end",
+          "samples",
+          "points"
+        ],
+        "title": "TelemetryHistory"
+      },
+      "TelemetryOut": {
+        "properties": {
+          "drone_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Drone Id"
+          },
+          "connection_status": {
+            "type": "string",
+            "enum": [
+              "connected",
+              "stale",
+              "offline",
+              "no_telemetry"
+            ],
+            "title": "Connection Status"
+          },
+          "age_s": {
+            "type": "number",
+            "title": "Age S",
+            "nullable": true
+          },
+          "latitude": {
+            "type": "number",
+            "title": "Latitude",
+            "nullable": true
+          },
+          "longitude": {
+            "type": "number",
+            "title": "Longitude",
+            "nullable": true
+          },
+          "altitude": {
+            "type": "number",
+            "title": "Altitude"
+          },
+          "ground_speed": {
+            "type": "number",
+            "title": "Ground Speed"
+          },
+          "heading": {
+            "type": "number",
+            "title": "Heading"
+          },
+          "battery": {
+            "type": "number",
+            "title": "Battery"
+          },
+          "flight_mode": {
+            "type": "string",
+            "title": "Flight Mode"
+          },
+          "armed": {
+            "type": "boolean",
+            "title": "Armed"
+          },
+          "gps_status": {
+            "type": "string",
+            "title": "Gps Status"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Timestamp",
+            "nullable": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "drone_id",
+          "connection_status",
+          "age_s",
+          "latitude",
+          "longitude",
+          "altitude",
+          "ground_speed",
+          "heading",
+          "battery",
+          "flight_mode",
+          "armed",
+          "gps_status",
+          "timestamp"
+        ],
+        "title": "TelemetryOut"
+      },
+      "TelemetryPoint": {
+        "properties": {
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Timestamp"
+          },
+          "latitude": {
+            "type": "number",
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "title": "Longitude"
+          },
+          "altitude": {
+            "type": "number",
+            "title": "Altitude"
+          },
+          "ground_speed": {
+            "type": "number",
+            "title": "Ground Speed"
+          },
+          "heading": {
+            "type": "number",
+            "title": "Heading"
+          },
+          "battery": {
+            "type": "number",
+            "title": "Battery"
+          },
+          "link_type": {
+            "type": "string",
+            "title": "Link Type",
+            "nullable": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "timestamp",
+          "latitude",
+          "longitude",
+          "altitude",
+          "ground_speed",
+          "heading",
+          "battery",
+          "link_type"
+        ],
+        "title": "TelemetryPoint"
+      },
+      "WhoAmIOut": {
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Organization Id"
+          },
+          "organization_name": {
+            "type": "string",
+            "title": "Organization Name"
+          },
+          "fleet_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Fleet Id"
+          },
+          "authenticated_with": {
+            "type": "string",
+            "enum": [
+              "api_key",
+              "user_token"
+            ],
+            "title": "Authenticated With"
+          },
+          "api_key_name": {
+            "type": "string",
+            "title": "Api Key Name",
+            "nullable": true
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Permissions"
+          },
+          "rate_limit_per_min": {
+            "type": "integer",
+            "title": "Rate Limit Per Min"
+          }
+        },
+        "type": "object",
+        "required": [
+          "organization_id",
+          "organization_name",
+          "fleet_id",
+          "authenticated_with",
+          "api_key_name",
+          "role",
+          "permissions",
+          "rate_limit_per_min"
+        ],
+        "title": "WhoAmIOut"
+      }
+    },
+    "securitySchemes": {
+      "ApiKey": {
+        "type": "apiKey",
+        "description": "API key created by an administrator (Settings > API Keys).",
+        "in": "header",
+        "name": "X-API-Key"
+      },
+      "UserToken": {
+        "type": "http",
+        "description": "Access token of a signed-in user (POST /auth/login).",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Missions",
+      "description": "Create, plan and control missions. The usual order is create, plan, start."
+    },
+    {
+      "name": "Fleet",
+      "description": "The fleet as a whole."
+    },
+    {
+      "name": "Drones",
+      "description": "Individual drones and their telemetry."
+    },
+    {
+      "name": "Detections",
+      "description": "What the perception models reported, and the operator's review of it."
+    },
+    {
+      "name": "Reports",
+      "description": "Mission reports as PDF, JSON and CSV."
+    },
+    {
+      "name": "API keys",
+      "description": "Credentials for external applications. Administrators only, except `GET /me`."
+    }
+  ]
+}

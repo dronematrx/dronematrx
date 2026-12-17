@@ -94,6 +94,29 @@ def events(db, sid):
     return [e for e in db.execute(select(SimulationEvent).where(SimulationEvent.session_id == sid).order_by(SimulationEvent.created_at)).scalars()]
 
 
+def test_pause_refused_by_the_simulator_is_a_clear_error(env):
+    """PX4 SIH physics has no pause; this used to surface as an internal server error."""
+    from app.services.simulation.orchestrator import SimulationError
+    from app.services.simulation.simhost import SimhostError
+    make, fake, user, db = env
+    orch, sid, _ = make(drones=2)
+
+    def refuse(_sid, status=[409, None]):
+        raise SimhostError("PX4 SIH cannot be paused", status.pop(0))
+    fake.pause = refuse
+
+    async def go():
+        orch._loop = asyncio.get_running_loop()
+        await asyncio.to_thread(orch._launch_sync, sid, user.id)
+        for code, status in (("PAUSE_NOT_SUPPORTED", 409), ("SIMHOST_UNAVAILABLE", 503)):
+            with pytest.raises(SimulationError) as e:
+                await orch.pause(sid, True)
+            assert (e.value.code, e.value.status) == (code, status)
+        assert orch.runs[sid].state == "running" and not orch.runs[sid].paused
+
+    asyncio.run(go())
+
+
 def test_launch_uploads_cbba_routes_and_activates_mission(env):
     make, fake, user, db = env
     orch, sid, mid = make(drones=2)

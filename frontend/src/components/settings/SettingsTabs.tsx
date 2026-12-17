@@ -10,6 +10,7 @@ const SETTINGS_TABS: { key: string; label: string; need: Permission }[] = [
   { key: 'models', label: 'Plugins › Models', need: 'plugins.view' },
   { key: 'recovery', label: 'Safe Landing & Recovery', need: 'geofences.view' },
   { key: 'health', label: 'System Health', need: 'system.view' },
+  { key: 'api-keys', label: 'API Keys', need: 'api_keys.manage' },
   { key: 'audit', label: 'Audit Log', need: 'audit.view' },
 ]
 

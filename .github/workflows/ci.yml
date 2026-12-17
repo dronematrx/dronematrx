@@ -35,7 +35,14 @@ jobs:
         run: pip install -r backend/requirements.txt
       - name: Tests
         working-directory: backend
-        run: python -m pytest -q -p no:cacheprovider
+        shell: bash
+        run: |
+          # Failing tests also become annotations, which are readable without downloading the log.
+          python -m pytest -q -p no:cacheprovider 2>&1 | tee pytest.log || {
+            grep -E '^(FAILED|ERROR) ' pytest.log | head -10 | sed 's/^/::error::/'; exit 1; }
+      - name: OpenAPI document is up to date
+        working-directory: backend
+        run: python scripts/export_openapi.py --check
 
   hwbridge:
     runs-on: ubuntu-latest
@@ -69,6 +76,37 @@ jobs:
       - run: npm run lint
       - run: npx tsc --noEmit -p tsconfig.app.json
       - run: npm test
+
+  # Sprint 11: the site must build without broken links, and the commands of the
+  # getting-started page must work on a clean machine.
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build (fails on broken links and images)
+        run: docker build -t dronematrx/docs docs-site
+      - name: The site answers
+        run: |
+          docker run -d -p 3001:80 dronematrx/docs
+          for page in "" developer/getting-started/ developer/api/missions/ handbook/introduction/; do
+            curl -sf --retry 5 --retry-all-errors -o /dev/null "http://localhost:3001/$page"
+          done
+
+  quickstart:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Run the commands of the getting-started page
+        run: |
+          node docs-site/scripts/ci-blocks.mjs docs-site/docs/developer/getting-started.md > /tmp/quickstart.sh
+          bash /tmp/quickstart.sh
+      - if: failure()
+        run: tail -50 /tmp/server.log
 
   # Sprint 10.1: browser end-to-end suite (RBAC, analytics, settings, notifications,
   # offline sync) against a freshly migrated + seeded database. Target: < 10 minutes.

@@ -16,6 +16,7 @@ from sqlalchemy.orm import sessionmaker
 from app.schemas.telemetry import TelemetryUpdate
 from app.services.telemetry.base import TelemetryProvider
 from app.websocket.connection_manager import ConnectionManager
+from app.websocket.public_stream import hub
 
 logger = logging.getLogger("dronematrx.telemetry")
 
@@ -70,6 +71,7 @@ class TelemetryManager:
 
         org = self.org_index.org_of(update.drone_id)
         if org is not None:
+            hub.publish_telemetry(org, update)  # public API stream: one message per frame, not batched
             await self.batcher.add(org, {**update.model_dump(mode="json"), "received_at": received.isoformat()})
         else:
             self.unrouted += 1  # unknown drone: never broadcast to everyone

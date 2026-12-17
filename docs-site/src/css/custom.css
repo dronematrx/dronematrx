@@ -1,0 +1,26 @@
+:root {
+  --ifm-color-primary: #35508f;
+  --ifm-color-primary-dark: #304881;
+  --ifm-color-primary-darker: #2d447a;
+  --ifm-color-primary-darkest: #253864;
+  --ifm-color-primary-light: #3a589d;
+  --ifm-color-primary-lighter: #3d5ca4;
+  --ifm-color-primary-lightest: #4869ba;
+  --ifm-code-font-size: 92%;
+}
+[data-theme='dark'] {
+  --ifm-color-primary: #9db4ea;
+  --ifm-color-primary-dark: #7f9de4;
+  --ifm-color-primary-darker: #7091e1;
+  --ifm-color-primary-darkest: #436fd7;
+  --ifm-color-primary-light: #bbcbf0;
+  --ifm-color-primary-lighter: #cad7f3;
+  --ifm-color-primary-lightest: #f7f9fe;
+  --ifm-background-color: #1e1c1e;
+  --ifm-navbar-background-color: #273046;
+}
+/* Screenshots of the dark application need an edge on a light page. */
+.markdown img { border: 1px solid var(--ifm-color-emphasis-300); border-radius: 6px; }
+@media print {
+  .navbar, .footer, .pagination-nav, .theme-doc-toc-desktop { display: none; }
+}

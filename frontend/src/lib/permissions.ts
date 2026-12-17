@@ -7,6 +7,7 @@ export type Permission =
   | 'fleet.manage' | 'missions.manage' | 'geofences.manage' | 'sites.manage' | 'offline.sync'
   | 'analytics.export' | 'reports.create'
   | 'system.view' | 'plugins.view' | 'plugins.manage' | 'organization.manage' | 'users.view' | 'users.manage' | 'audit.view' | 'audit.export'
+  | 'api_keys.manage'
 
 export function hasPermission(perms: string[] | undefined, p: Permission): boolean {
   return !!perms && perms.includes(p)

@@ -30,6 +30,8 @@ from app.services.mission_control.video import VideoError
 from app.services.telemetry.manager import TelemetryManager
 from app.services.telemetry.simulator import SimulationTelemetryProvider
 from app.websocket.connection_manager import connection_manager
+from app.api.v1 import public_api
+from app.websocket.public_stream import hub as stream_hub
 from app.websocket.routes import router as websocket_router
 
 logging.basicConfig(level=logging.INFO)
@@ -89,8 +91,14 @@ async def lifespan(app: FastAPI):
     if settings.SYSTEM_HEALTH_MONITOR_ENABLED:
         await health.start()
     app.state.health = health
+    # Sprint 11: public API stream (/api/v1/stream).
+    await stream_hub.start(SessionLocal)
+    connection_manager.taps = [stream_hub.on_broadcast]
 
     yield
+
+    connection_manager.taps = []
+    await stream_hub.stop()
 
     await health.stop()
 
@@ -117,6 +125,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-Request-ID", "X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset", "Retry-After"],
 )
 
 
@@ -202,3 +211,10 @@ def health() -> dict:
 
 app.include_router(api_router)
 app.include_router(websocket_router)
+
+# Sprint 11: the versioned public API is its own application (own OpenAPI document,
+# error format and limits). It shares this application's state and, in tests, its
+# dependency overrides.
+public_api.state = app.state
+public_api.dependency_overrides = app.dependency_overrides
+app.mount("/api/v1", public_api)
